@@ -475,8 +475,10 @@ namespace CascadeControlTests.Views.Diagram
                 Assert.IsTrue(box.Top > top, "跟著節點往下移");
                 Assert.AreSame(c, f.View.GetNodeAt(new System.Drawing.Point(box.Left + 2, box.Top + (box.Height / 2))));
 
-                // 只畫選取的子樹時 C 不在圖上，編輯框直接關掉。
-                f.View.DrawScope = CascadeDiagramDrawScope.SelectedSubtree;
+                // 改編 A1 後收合父節點 A 使 A1 不在圖上，編輯框直接關掉且不套用。
+                f.View.EndEdit(commit: false);
+                Assert.IsTrue(f.View.BeginRename());
+                f.View.SetExpanded(f.Node("A"), false);
                 Assert.IsFalse(f.View.IsEditing);
                 Assert.AreEqual(0, f.Edits.Count);
             }
@@ -624,7 +626,7 @@ namespace CascadeControlTests.Views.Diagram
         }
 
         [TestMethod]
-        public void Insert_RefusedWhenReadOnlyOrSelectedSubtree_TopLevelOfSingleRootTree()
+        public void Insert_RefusedWhenReadOnly_TopLevelOfSingleRootTree()
         {
             using (var f = new Fixture(readOnly: true))
             {
@@ -633,13 +635,6 @@ namespace CascadeControlTests.Views.Diagram
                 {
                     Assert.IsFalse(f.Key(keys), "唯讀時不攔 " + keys);
                 }
-
-                f.View.ReadOnly = false;
-                f.View.DrawScope = CascadeDiagramDrawScope.SelectedSubtree;
-                Assert.IsFalse(f.View.BeginInsert(before: false), "只畫選取的子樹時，起點旁邊沒有位置");
-                Assert.IsFalse(f.View.IsEditing);
-                Assert.IsTrue(f.View.BeginCreateChild(), "子節點畫得出來");
-                f.View.EndEdit(commit: false);
             }
 
             using (var view = new CascadeDiagramView { ReadOnly = false })
@@ -708,7 +703,7 @@ namespace CascadeControlTests.Views.Diagram
                 }
 
                 CollectionAssert.AreEqual(
-                    new[] { "復原(Ctrl+Z)", "重做(Ctrl+Y)", "-", "插入", "建立子節點(Ctrl+N)", "重新命名(F2)", "-", "複製(Ctrl+C)", "複製(路徑)(Ctrl+Shift+C)", "剪下(Ctrl+X)", "貼上", "-", "刪除(Del)", "-", "全部展開(*)", "全部摺疊(/)", "-", "範圍", "顯示" },
+                    new[] { "復原(Ctrl+Z)", "重做(Ctrl+Y)", "-", "插入", "建立子節點(Ctrl+N)", "重新命名(F2)", "-", "複製(Ctrl+C)", "複製(路徑)(Ctrl+Shift+C)", "剪下(Ctrl+X)", "貼上", "-", "刪除(Del)", "-", "全部展開(*)", "全部摺疊(/)", "-", "顯示" },
                     OpenMenu());
 
                 f.View.TreeContextMenu.Show(f.View, new System.Drawing.Point(10, 10));
@@ -717,10 +712,10 @@ namespace CascadeControlTests.Views.Diagram
                 f.View.TreeContextMenu.Close();
 
                 f.View.ReadOnly = true;
-                CollectionAssert.AreEqual(new[] { "複製(Ctrl+C)", "複製(路徑)(Ctrl+Shift+C)", "-", "全部展開(*)", "全部摺疊(/)", "-", "範圍", "顯示" }, OpenMenu());
+                CollectionAssert.AreEqual(new[] { "複製(Ctrl+C)", "複製(路徑)(Ctrl+Shift+C)", "-", "全部展開(*)", "全部摺疊(/)", "-", "顯示" }, OpenMenu());
 
                 f.View.State.ClearSelection();
-                CollectionAssert.AreEqual(new[] { "範圍", "顯示" }, OpenMenu(), "沒有對象時只有顯示設定");
+                CollectionAssert.AreEqual(new[] { "顯示" }, OpenMenu(), "沒有對象時只有顯示設定");
             }
         }
 

@@ -562,7 +562,7 @@ standalone.SetTree(menu);
 | `SelectedNode` / `SelectedPath` / `SelectedPathText` / `IsLeafSelected` | 目前的選取（不含記憶軌跡） |
 | `TrySelectNode(node)` / `TrySelectPath(path)` / `StepBack()` / `StepForward()` | 選取節點或路徑，或沿記憶軌跡退回／進入一層 |
 | `PathSeparator` | 層級分隔字串（與共享同一份 `State` 的檢視同步） |
-| `DrawScope` / `UncheckedDisplay` | 畫整棵樹或選取的子樹；沒勾的節點變淡或隱藏（`State` 為 `CascadeCheckableState` 時有效） |
+| `UncheckedDisplay` | 沒勾的節點變淡或隱藏（`ShowChecks` 為 true 且 `State` 為 `CascadeCheckableState` 時有效） |
 | `ZoomFactor`／`ZoomPercent` | 畫圖的倍率（1 = 100%）；整張圖以該倍率重畫，文字與線條保持清晰。`ZoomPercent` 為倍率百分比（唯讀） |
 | `ZoomIn()`／`ZoomOut()`／`ResetZoom()`／`FitToWindow()` | 依級距（20%…500%）放大縮小、回到 100%、縮放到整張圖放進視窗。選單操作以可視區中心為錨點；`Ctrl`+滾輪或按住右鍵+滾輪以游標為錨點 |
 | `AllowFreePan` | 是否允許按住 Shift + 左鍵拖曳或右鍵拖曳自由平移畫布，預設 `true`；圖比視窗小或已捲到盡頭時也能把節點移到畫面中央（至少保留一小塊圖面在視窗內），拖曳中按 Esc 還原。設為 `false` 時只能用捲軸移動 |
@@ -576,8 +576,8 @@ standalone.SetTree(menu);
 | `SelectedPathChanged` | 選取路徑改變後觸發 |
 | `NodeMouseClick` / `NodeMouseDoubleClick` | 點了圖上的節點；參數 `CascadeNodeMouseEventArgs`（繼承 `CascadeNodeEventArgs`，含 `Node`、`Path`、`PathText`、`ColumnIndex`、`Button`、`Location`、`Bounds`、`ScreenLocation`） |
 | `NodeActivated` | 在選取的節點上按 Enter；參數與 `CascadeColumnsView.NodeActivated` 同為 `CascadeNodeEventArgs`（含 `Node`、`Path`、`PathText`、`IsLeaf`） |
-| `DrawSettingsChanged` | 三個顯示設定改變後觸發，包含從右鍵功能表切換 |
-| `TreeContextMenu` | 右鍵功能表，含範圍、未勾選節點（`State` 為 `CascadeCheckableState` 時顯示）、顯示（符合視窗大小／重設縮放／放大／縮小） |
+| `DrawSettingsChanged` | 顯示設定改變後觸發，包含從右鍵功能表切換 |
+| `TreeContextMenu` | 右鍵功能表，含未勾選節點（`ShowChecks` 為 true 且 `State` 為 `CascadeCheckableState` 時顯示）、顯示（顯示編號／顯示子節點數量／符合視窗大小／重設縮放／放大／縮小） |
 
 焦點在樹圖上時可以用鍵盤操作。按鍵改的是 `State` 的選取，所以「進出記住位置」的記憶和共享同一份狀態的其他檢視一致：
 

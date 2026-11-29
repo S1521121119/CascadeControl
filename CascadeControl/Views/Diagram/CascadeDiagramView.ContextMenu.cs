@@ -28,11 +28,6 @@ namespace CascadeControl.Views.Diagram
             AddEditItems(items, target);
             AddExpansionItems(items, target);
 
-            var scopeMenu = new ToolStripMenuItem("範圍");
-            scopeMenu.DropDownItems.Add(CreateChoice("整棵樹", _drawScope == CascadeDiagramDrawScope.WholeTree, () => DrawScope = CascadeDiagramDrawScope.WholeTree));
-            scopeMenu.DropDownItems.Add(CreateChoice("選取的子樹", _drawScope == CascadeDiagramDrawScope.SelectedSubtree, () => DrawScope = CascadeDiagramDrawScope.SelectedSubtree));
-            items.Add(scopeMenu);
-
             if (_showChecks && _state is CascadeCheckableState)
             {
                 var uncheckedMenu = new ToolStripMenuItem("未勾選節點");
@@ -73,9 +68,9 @@ namespace CascadeControl.Views.Diagram
             {
                 if (CanEdit)
                 {
-                    // 插入前會選取 target；只畫選取的子樹時它就成了圖的起點，旁邊沒有位置。建立子節點只對葉節點。
+                    // 建立子節點只對葉節點。
                     var drawn = FindImageNode(target) != null;
-                    var insertMenu = new ToolStripMenuItem("插入") { Enabled = drawn && _drawScope != CascadeDiagramDrawScope.SelectedSubtree };
+                    var insertMenu = new ToolStripMenuItem("插入") { Enabled = drawn };
                     insertMenu.DropDownItems.Add(CreateCommand("之前", CascadeEditCommand.InsertBefore, true, () => BeginInsert(target, before: true)));
                     insertMenu.DropDownItems.Add(CreateCommand("之後", CascadeEditCommand.Insert, true, () => BeginInsert(target, before: false)));
                     items.Add(insertMenu);

@@ -16,7 +16,7 @@ namespace CascadeControl.Views.Diagram
     /// </summary>
     /// <remarks>
     /// 有子節點的畫圓角長方形，方塊內的最右邊畫一個正方形的展開鈕（該層因此加寬）：收合時是 [+]、子節點不畫，展開時是 [-]；
-    /// 葉節點畫直角長方形。畫整棵樹時第一層的節點各自從最左欄開始，不另外畫 Root 把它們接起來。同一層的方塊等寬，寬度依字型量出該層最長的名稱（顯示編號時含最長編號）決定，且不小於高度；
+    /// 葉節點畫直角長方形。第一層的節點各自從最左欄開始，不另外畫 Root 把它們接起來。同一層的方塊等寬，寬度依字型量出該層最長的名稱（顯示編號時含最長編號）決定，且不小於高度；
     /// 顯示編號時同一層的名稱從同一個位置開始，編號位數不同也對得齊。
     /// 圖照實際大小畫，不會為了塞進控制項而縮小；放不下時由外層的捲動容器處理。
     /// <para>
@@ -255,11 +255,9 @@ namespace CascadeControl.Views.Diagram
         /// <param name="pictureBox">要顯示圖的控制項；建議 <see cref="PictureBox.SizeMode"/> 設成 AutoSize 並放在可捲動的容器裡。</param>
         /// <param name="tree">要畫的樹；null 或空樹時畫成空白。</param>
         /// <param name="isChecked">判斷節點是否勾選；null 時不畫勾選狀態，<paramref name="uncheckedDisplay"/> 也不使用。</param>
-        /// <param name="scope">要畫樹的哪個範圍。</param>
         /// <param name="uncheckedDisplay">有勾選資訊時，沒勾的節點怎麼呈現。</param>
         /// <param name="selectedNode">
-        /// 目前選取的節點，要屬於 <paramref name="tree"/>；<see cref="CascadeDiagramDrawScope.SelectedSubtree"/> 從它開始畫，
-        /// <see cref="CascadeDiagramDrawScope.WholeTree"/> 在它的外框外圍另外畫一圈矩形紅框。null 或不屬於 <paramref name="tree"/> 時當成沒有選取。
+        /// 目前選取的節點，要屬於 <paramref name="tree"/>；在它的外框外圍另外畫一圈矩形紅框。null 或不屬於 <paramref name="tree"/> 時當成沒有選取。
         /// </param>
         /// <param name="isExpanded">判斷有子節點的節點是否展開；收合的節點畫 [+]、不畫子節點。null 時全部展開。</param>
         /// <param name="showIndex">是否在節點名稱前畫出同層編號（如 &lt;1&gt;，補零到同層節點數的位數，12 個兄弟時是 &lt;01&gt;）；預設為 false。</param>
@@ -268,7 +266,6 @@ namespace CascadeControl.Views.Diagram
             PictureBox pictureBox,
             MenuTree tree,
             Func<MenuNode, bool> isChecked = null,
-            CascadeDiagramDrawScope scope = CascadeDiagramDrawScope.WholeTree,
             CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeDiagramUncheckedDisplay.Dimmed,
             MenuNode selectedNode = null,
             Func<MenuNode, bool> isExpanded = null,
@@ -277,7 +274,7 @@ namespace CascadeControl.Views.Diagram
         {
             if (pictureBox == null) throw new ArgumentNullException(nameof(pictureBox));
 
-            var bitmap = Render(tree, pictureBox.Font ?? SystemFonts.DefaultFont, isChecked, scope, uncheckedDisplay, selectedNode, isExpanded, showIndex, showChildCount);
+            var bitmap = Render(tree, pictureBox.Font ?? SystemFonts.DefaultFont, isChecked, uncheckedDisplay, selectedNode, isExpanded, showIndex, showChildCount);
 
             var oldImage = pictureBox.Image;
             pictureBox.Image = bitmap;
@@ -292,11 +289,9 @@ namespace CascadeControl.Views.Diagram
         /// </param>
         /// <param name="font">文字的字型；null 時使用系統預設字型。</param>
         /// <param name="isChecked">判斷節點是否勾選；null 時不畫勾選狀態，<paramref name="uncheckedDisplay"/> 也不使用。</param>
-        /// <param name="scope">要畫樹的哪個範圍。</param>
         /// <param name="uncheckedDisplay">有勾選資訊時，沒勾的節點怎麼呈現。</param>
         /// <param name="selectedNode">
-        /// 目前選取的節點，要屬於 <paramref name="tree"/>；<see cref="CascadeDiagramDrawScope.SelectedSubtree"/> 從它開始畫，
-        /// <see cref="CascadeDiagramDrawScope.WholeTree"/> 在它的外框外圍另外畫一圈矩形紅框。null 或不屬於 <paramref name="tree"/> 時當成沒有選取。
+        /// 目前選取的節點，要屬於 <paramref name="tree"/>；在它的外框外圍另外畫一圈矩形紅框。null 或不屬於 <paramref name="tree"/> 時當成沒有選取。
         /// </param>
         /// <param name="isExpanded">判斷有子節點的節點是否展開；收合的節點畫 [+]、不畫子節點。null 時全部展開。</param>
         /// <param name="showIndex">是否在節點名稱前畫出同層編號（如 &lt;1&gt;，補零到同層節點數的位數，12 個兄弟時是 &lt;01&gt;）；預設為 false。</param>
@@ -305,14 +300,13 @@ namespace CascadeControl.Views.Diagram
             MenuTree tree,
             Font font,
             Func<MenuNode, bool> isChecked = null,
-            CascadeDiagramDrawScope scope = CascadeDiagramDrawScope.WholeTree,
             CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeDiagramUncheckedDisplay.Dimmed,
             MenuNode selectedNode = null,
             Func<MenuNode, bool> isExpanded = null,
             bool showIndex = false,
             bool showChildCount = false)
         {
-            return RenderImage(tree, font, isChecked, scope, uncheckedDisplay, selectedNode, isExpanded, showIndex, showChildCount).Image;
+            return RenderImage(tree, font, isChecked, uncheckedDisplay, selectedNode, isExpanded, showIndex, showChildCount).Image;
         }
 
         /// <summary>
@@ -321,7 +315,6 @@ namespace CascadeControl.Views.Diagram
         /// <param name="tree">要畫的樹；沒有東西可畫時，圖是 1×1 的空白、沒有任何節點。</param>
         /// <param name="font">文字的字型；null 時使用系統預設字型。</param>
         /// <param name="isChecked">判斷節點是否勾選；null 時不畫勾選狀態，<paramref name="uncheckedDisplay"/> 也不使用。</param>
-        /// <param name="scope">要畫樹的哪個範圍。</param>
         /// <param name="uncheckedDisplay">有勾選資訊時，沒勾的節點怎麼呈現。</param>
         /// <param name="selectedNode">目前選取的節點，規則同 <see cref="Render"/>。</param>
         /// <param name="isExpanded">判斷有子節點的節點是否展開；收合的節點畫 [+]、不畫子節點。null 時全部展開。</param>
@@ -332,14 +325,13 @@ namespace CascadeControl.Views.Diagram
             MenuTree tree,
             Font font,
             Func<MenuNode, bool> isChecked = null,
-            CascadeDiagramDrawScope scope = CascadeDiagramDrawScope.WholeTree,
             CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeDiagramUncheckedDisplay.Dimmed,
             MenuNode selectedNode = null,
             Func<MenuNode, bool> isExpanded = null,
             bool showIndex = false,
             bool showChildCount = false)
         {
-            return RenderImageWithPlaceholder(tree, font, isChecked, scope, uncheckedDisplay, selectedNode, isExpanded, placeholder: null, showIndex: showIndex, showChildCount: showChildCount);
+            return RenderImageWithPlaceholder(tree, font, isChecked, uncheckedDisplay, selectedNode, isExpanded, placeholder: null, showIndex: showIndex, showChildCount: showChildCount);
         }
 
         /// <summary>
@@ -349,7 +341,6 @@ namespace CascadeControl.Views.Diagram
             MenuTree tree,
             Font font,
             Func<MenuNode, bool> isChecked,
-            CascadeDiagramDrawScope scope,
             CascadeDiagramUncheckedDisplay uncheckedDisplay,
             MenuNode selectedNode,
             Func<MenuNode, bool> isExpanded,
@@ -375,7 +366,7 @@ namespace CascadeControl.Views.Diagram
                 IsCut = isCut,
             };
 
-            var roots = tree == null || tree.IsEmpty ? new List<LayoutNode>() : BuildLayout(tree, scope, options);
+            var roots = tree == null || tree.IsEmpty ? new List<LayoutNode>() : BuildLayout(tree, options);
             if (roots.Count == 0) return new TreeImage(CreateBlank(), new TreeImageNode[0]);
 
             // 預覽時新的父節點一定展開，才看得到接上去的節點。
@@ -455,27 +446,10 @@ namespace CascadeControl.Views.Diagram
         #region 建立要畫的節點
 
         /// <summary>
-        /// 決定起點並建立要畫的節點，回傳最左欄的節點；沒有東西可畫時回傳空的清單。
+        /// 建立要畫的節點，回傳最左欄的節點；沒有東西可畫時回傳空的清單。
         /// </summary>
-        /// <remarks>
-        /// <see cref="CascadeDiagramDrawScope.SelectedSubtree"/> 有選取時從選取的節點開始，它就是圖的起點，不另外框起來。
-        /// </remarks>
-        private static List<LayoutNode> BuildLayout(MenuTree tree, CascadeDiagramDrawScope scope, BuildOptions options)
+        private static List<LayoutNode> BuildLayout(MenuTree tree, BuildOptions options)
         {
-            var selectedNode = options.SelectedNode;
-            if (scope == CascadeDiagramDrawScope.SelectedSubtree && selectedNode != null)
-            {
-                // 起點就是選取的節點，不另外框起來。
-                options.SelectedNode = null;
-                var start = BuildNode(selectedNode, 0, selectedNode.Depth, ghost: false, leaving: false, cut: false, options: options);
-                if (start != null)
-                {
-                    start.Number = selectedNode.SiblingNumber;
-                    start.SiblingCount = selectedNode.Parent?.Children.Count ?? 1;
-                }
-                return start == null ? new List<LayoutNode>() : new List<LayoutNode> { start };
-            }
-
             // 只用來收集第一層節點（連同第一層的佔位方塊與預覽），本身不畫。
             var top = new LayoutNode { Source = tree.Root, Level = -1, Depth = 0 };
             AddChildren(top, options);
@@ -1027,7 +1001,7 @@ namespace CascadeControl.Views.Diagram
                 node.Bounds.Right - EXPANDER_RIGHT - EXPANDER_SIZE, node.CenterY - EXPANDER_SIZE / 2f, EXPANDER_SIZE, EXPANDER_SIZE);
         }
 
-        // 色系依原樹的深度（Root 是 0），不依畫出來的第幾欄，所以兩種範圍下同一層的顏色一樣。
+        // 色系依原樹的深度（Root 是 0）。
         private static Color LevelColor(LayoutNode node)
         {
             var pair = LEVEL_COLORS[node.Depth % LEVEL_COLORS.Length];

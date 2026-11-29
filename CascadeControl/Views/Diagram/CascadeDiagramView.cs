@@ -15,8 +15,8 @@ namespace CascadeControl.Views.Diagram
     /// <remarks>
     /// 取代「可捲動的 Panel 包一個 AutoSize 的 PictureBox」：控制項自己畫圖、自己管捲軸，所以可以直接 Dock = Fill。
     /// 可以直接呼叫 <see cref="SetTree"/> 獨立顯示與導覽，也可以把與 <see cref="Columns.CascadeColumnsView"/> 相同的 <see cref="CascadeState"/> 指派給 <see cref="State"/> 同步顯示。
-    /// 右鍵功能表可以切換 <see cref="DrawScope"/>；<see cref="ShowChecks"/> 為 true 且 <see cref="State"/> 是 <see cref="CascadeCheckableState"/> 時
-    /// 多一組 <see cref="UncheckedDisplay"/>（沒有勾選資訊時用不到這個設定，所以不列出來）。
+    /// <see cref="ShowChecks"/> 為 true 且 <see cref="State"/> 是 <see cref="CascadeCheckableState"/> 時，右鍵功能表會列出
+    /// <see cref="UncheckedDisplay"/>（沒有勾選資訊時用不到這個設定，所以不列出來）。
     /// 會自動重畫的時機：<see cref="CascadeState.SelectedPathChanged"/>（包含 <see cref="CascadeState.SetTree"/> 與 <see cref="CascadeState.Refresh"/>）、
     /// <see cref="CascadeCheckableState.CheckedChanged"/> 與 <see cref="CascadeCheckableState.CheckSetChanged"/>；在外部直接修改節點而未呼叫 <see cref="CascadeState.Refresh"/> 時，
     /// 請自己呼叫 <see cref="Redraw"/>。
@@ -32,7 +32,6 @@ namespace CascadeControl.Views.Diagram
     /// ↑↓ 在圖上看得到的同一層節點之間移動，可以跨父節點，被收合或隱藏的節點跳過；
     /// ← 同 <see cref="StepBack"/>；→ 同 <see cref="StepForward"/>，選取的節點收合（[+]）時先展開再進入（<see cref="StepIntoCollapsed"/> 為 false 時不動作，要先展開）；
     /// 空白鍵展開或收合選取的節點；Enter 觸發 <see cref="NodeActivated"/>（和雙擊同樣用途，由訂閱端決定做什麼）。原始尺寸下會捲動到選取的節點。
-    /// <see cref="CascadeDiagramDrawScope.SelectedSubtree"/> 下起點是它那一層唯一畫出來的節點，所以 ↑↓ 不會移動。
     /// </para>
     /// <para>
     /// 編輯快捷鍵與 <see cref="Columns.CascadeColumnsView"/> 相同（改名、複製、剪下、貼上、刪除、復原、重做），對象是選取的節點；右鍵功能表的對象是被點的節點。
@@ -52,7 +51,6 @@ namespace CascadeControl.Views.Diagram
 
         private CascadeState _state;
         private TreeImage _image;
-        private CascadeDiagramDrawScope _drawScope = CascadeDiagramDrawScope.WholeTree;
         private CascadeDiagramUncheckedDisplay _uncheckedDisplay = CascadeDiagramUncheckedDisplay.Dimmed;
         private bool _showChecks;
         private bool _showIndex;
@@ -179,24 +177,6 @@ namespace CascadeControl.Views.Diagram
         /// </summary>
         /// <returns>選取有改變時為 true。</returns>
         public bool StepForward() => _state.StepForward();
-
-        /// <summary>
-        /// 要畫樹的哪個範圍。
-        /// </summary>
-        [Category("Cascade")]
-        [Description("要畫樹的哪個範圍：整棵樹，或從選取的節點開始。")]
-        [DefaultValue(CascadeDiagramDrawScope.WholeTree)]
-        public CascadeDiagramDrawScope DrawScope
-        {
-            get => _drawScope;
-            set
-            {
-                if (_drawScope == value) return;
-                _drawScope = value;
-                Redraw();
-                OnDrawSettingsChanged(EventArgs.Empty);
-            }
-        }
 
         /// <summary>
         /// 是否依 <see cref="State"/> 的勾選狀態畫圖：沒勾的節點依 <see cref="UncheckedDisplay"/> 呈現，有勾選子節點的節點預設展開。
@@ -366,7 +346,7 @@ namespace CascadeControl.Views.Diagram
         public event EventHandler<CascadeNodeEventArgs> NodeActivated;
 
         /// <summary>
-        /// <see cref="DrawScope"/>、<see cref="ShowChecks"/>、<see cref="ShowIndex"/>、<see cref="ShowChildCount"/>、<see cref="UncheckedDisplay"/> 或 <see cref="ZoomFactor"/> 改變後觸發，包含從右鍵功能表切換。
+        /// <see cref="ShowChecks"/>、<see cref="ShowIndex"/>、<see cref="ShowChildCount"/>、<see cref="UncheckedDisplay"/> 或 <see cref="ZoomFactor"/> 改變後觸發，包含從右鍵功能表切換。
         /// </summary>
         [Category("Cascade")]
         public event EventHandler DrawSettingsChanged;

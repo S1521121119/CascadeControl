@@ -4,7 +4,6 @@ using CascadeControl.Trees;
 using CascadeControl.Trees.Csv;
 using CascadeControl.Views;
 using CascadeControl.Views.Columns;
-using CascadeControl.Views.Diagram;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -84,8 +83,6 @@ namespace CascadeControlSelector
 
             // 從建構式呼叫時表單還沒顯示，這一行不會有作用，由 OnShown 補做。
             cascadeView1.FocusActiveColumn();
-
-            diagramView1.DrawScope = CascadeDiagramDrawScope.WholeTree;
         }
 
         #region 拖放載入

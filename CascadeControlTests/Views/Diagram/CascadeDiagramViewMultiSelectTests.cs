@@ -558,32 +558,6 @@ namespace CascadeControlTests.Views.Diagram
         }
 
         [TestMethod]
-        public void SelectedSubtree_CannotInsertSiblingOfSubtreeRoot_CanReorderChildren()
-        {
-            using (var f = new Fixture())
-            {
-                f.Select("A");
-                f.View.DrawScope = CascadeDiagramDrawScope.SelectedSubtree;
-
-                var aboveA = f.AboveZoneCenter("A");
-                f.View.Down(f.Center("A > A1"));
-                f.View.DragTo(aboveA);
-                CollectionAssert.AreEqual(
-                    new[] { CascadeDiagramView.DropZoneSlot.AsChild },
-                    f.View.DragDropZones.Select(zone => zone.Slot).ToArray(),
-                    "子樹根節點不能插入兄弟，只顯示子節點區塊");
-                f.View.Up(aboveA);
-                f.AssertShape("A", "A > A1", "A > A2", "B", "C");
-
-                var beforeA1 = f.AboveZoneCenter("A > A1");
-                f.View.Down(f.Center("A > A2"));
-                f.View.DragTo(beforeA1);
-                f.View.Up(beforeA1);
-                f.AssertShape("A", "A > A2", "A > A1", "B", "C");
-            }
-        }
-
-        [TestMethod]
         public void DragOntoNodeInterior_DoesNotDrop_ShowsExternalDropZonesWithExpectedSizes()
         {
             using (var f = new Fixture())

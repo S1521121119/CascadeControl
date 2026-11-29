@@ -1,8 +1,7 @@
-﻿CascadeControl.Common.CascadeNode :: public ctor(System.String name, System.String displayText, System.Object tag = null, System.Collections.Generic.IEnumerable<CascadeControl.Common.CascadeNode> children = null)
+﻿CascadeControl.Common.CascadeNode :: public ctor(System.String name, System.Object tag = null, System.Collections.Generic.IEnumerable<CascadeControl.Common.CascadeNode> children = null)
 CascadeControl.Common.CascadeNode :: public override method System.String ToString()
 CascadeControl.Common.CascadeNode :: public property System.Collections.Generic.IList<CascadeControl.Common.CascadeNode> Children { get; }
 CascadeControl.Common.CascadeNode :: public property System.Object Tag { get; }
-CascadeControl.Common.CascadeNode :: public property System.String DisplayText { get; }
 CascadeControl.Common.CascadeNode :: public property System.String Name { get; }
 CascadeControl.Common.CascadeNode :: type public sealed class : CascadeControl.Common.ICascadeNode
 CascadeControl.Common.CellExpansion :: public const field System.Char NAME_SEPARATOR = |
@@ -10,7 +9,6 @@ CascadeControl.Common.CellExpansion :: public const field System.Int32 MAX_EXPAN
 CascadeControl.Common.CellExpansion :: public static method System.String JoinNames(System.Collections.Generic.IEnumerable<System.String> names)
 CascadeControl.Common.CellExpansion :: type public static class
 CascadeControl.Common.ICascadeNode :: public property System.Collections.Generic.IReadOnlyList<CascadeControl.Common.ICascadeNode> Children { get; }
-CascadeControl.Common.ICascadeNode :: public property System.String DisplayText { get; }
 CascadeControl.Common.ICascadeNode :: public property System.String Name { get; }
 CascadeControl.Common.ICascadeNode :: type public interface
 CascadeControl.Graphs.Csv.MenuGraphCsvFile :: public static method CascadeControl.Graphs.MenuGraph Load(System.String filePath, out System.Collections.Generic.IList<System.String> warnings)
@@ -72,7 +70,6 @@ CascadeControl.Graphs.MenuGraphNode :: public property System.Collections.Generi
 CascadeControl.Graphs.MenuGraphNode :: public property System.Collections.Generic.IReadOnlyList<CascadeControl.Graphs.MenuGraphNode> FullPath { get; }
 CascadeControl.Graphs.MenuGraphNode :: public property System.Int32 Depth { get; }
 CascadeControl.Graphs.MenuGraphNode :: public property System.Int32 SiblingNumber { get; }
-CascadeControl.Graphs.MenuGraphNode :: public property System.String DisplayText { get; }
 CascadeControl.Graphs.MenuGraphNode :: public property System.String FullPathText { get; }
 CascadeControl.Graphs.MenuGraphNode :: public property System.String Name { get; }
 CascadeControl.Graphs.MenuGraphNode :: type public sealed class : CascadeControl.Common.ICascadeNode
@@ -246,7 +243,6 @@ CascadeControl.Trees.MenuNode :: public property System.Collections.Generic.IRea
 CascadeControl.Trees.MenuNode :: public property System.Collections.Generic.IReadOnlyList<CascadeControl.Trees.MenuNode> FullPath { get; }
 CascadeControl.Trees.MenuNode :: public property System.Int32 Depth { get; }
 CascadeControl.Trees.MenuNode :: public property System.Int32 SiblingNumber { get; }
-CascadeControl.Trees.MenuNode :: public property System.String DisplayText { get; }
 CascadeControl.Trees.MenuNode :: public property System.String FullPathText { get; }
 CascadeControl.Trees.MenuNode :: public property System.String Name { get; }
 CascadeControl.Trees.MenuNode :: type public sealed class : CascadeControl.Common.ICascadeNode
@@ -348,6 +344,8 @@ CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Boolea
 CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Boolean IsEditing { get; }
 CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Boolean IsLeafSelected { get; }
 CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Boolean ReadOnly { get; set; }
+CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Boolean ShowChildCount { get; set; }
+CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Boolean ShowIndex { get; set; }
 CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Boolean ShowTrail { get; set; }
 CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Collections.Generic.IReadOnlyList<CascadeControl.Common.ICascadeNode> MultiSelectedNodes { get; }
 CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Collections.Generic.IReadOnlyList<CascadeControl.Common.ICascadeNode> SelectedPath { get; }
@@ -369,7 +367,7 @@ CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Window
 CascadeControl.Views.Columns.CascadeColumnsView :: public property System.Windows.Forms.ContextMenuStrip NodeContextMenu { get; }
 CascadeControl.Views.Columns.CascadeColumnsView :: public virtual method System.Void SetTree(CascadeControl.Trees.MenuTree tree)
 CascadeControl.Views.Columns.CascadeColumnsView :: type public class : System.Windows.Forms.Panel, CascadeControl.Views.ICascadeCheckableView, CascadeControl.Views.ICascadeView, System.ComponentModel.IComponent, System.ComponentModel.ISynchronizeInvoke, System.IDisposable, System.Windows.Forms.IBindableComponent, System.Windows.Forms.IDropTarget, System.Windows.Forms.IWin32Window
-CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public ctor(System.Drawing.Graphics graphics, System.Drawing.Font font, System.Drawing.Rectangle bounds, CascadeControl.Common.ICascadeNode node, System.Int32 columnIndex, System.Boolean isSelected, System.Boolean isFocusedColumn, System.Boolean isEnabled, System.Boolean isTrailNode = false, System.Boolean isMultiSelected = false)
+CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public ctor(System.Drawing.Graphics graphics, System.Drawing.Font font, System.Drawing.Rectangle bounds, CascadeControl.Common.ICascadeNode node, System.String text, System.Int32 columnIndex, System.Boolean isSelected, System.Boolean isFocusedColumn, System.Boolean isEnabled, System.Boolean isTrailNode = false, System.Boolean isMultiSelected = false)
 CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property CascadeControl.Common.ICascadeNode Node { get; }
 CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property System.Boolean Handled { get; set; }
 CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property System.Boolean IsEnabled { get; }
@@ -381,10 +379,8 @@ CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property System.
 CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property System.Drawing.Graphics Graphics { get; }
 CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property System.Drawing.Rectangle Bounds { get; }
 CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property System.Int32 ColumnIndex { get; }
+CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: public property System.String Text { get; }
 CascadeControl.Views.Columns.CascadeDrawNodeEventArgs :: type public class : System.EventArgs
-CascadeControl.Views.Diagram.CascadeDiagramDrawScope :: type public enum : System.Int32
-CascadeControl.Views.Diagram.CascadeDiagramDrawScope :: value SelectedSubtree = 1
-CascadeControl.Views.Diagram.CascadeDiagramDrawScope :: value WholeTree = 0
 CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay :: type public enum : System.Int32
 CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay :: value Dimmed = 0
 CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay :: value Hidden = 1
@@ -463,7 +459,6 @@ CascadeControl.Views.Diagram.CascadeDiagramView :: public method System.Void Zoo
 CascadeControl.Views.Diagram.CascadeDiagramView :: public property CascadeControl.Common.ICascadeNode SelectedNode { get; }
 CascadeControl.Views.Diagram.CascadeDiagramView :: public property CascadeControl.State.CascadeState State { get; set; }
 CascadeControl.Views.Diagram.CascadeDiagramView :: public property CascadeControl.Trees.MenuTree Tree { get; }
-CascadeControl.Views.Diagram.CascadeDiagramView :: public property CascadeControl.Views.Diagram.CascadeDiagramDrawScope DrawScope { get; set; }
 CascadeControl.Views.Diagram.CascadeDiagramView :: public property CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay UncheckedDisplay { get; set; }
 CascadeControl.Views.Diagram.CascadeDiagramView :: public property System.Boolean AllowFreePan { get; set; }
 CascadeControl.Views.Diagram.CascadeDiagramView :: public property System.Boolean CanRedo { get; }
@@ -485,9 +480,9 @@ CascadeControl.Views.Diagram.CascadeDiagramView :: public property System.String
 CascadeControl.Views.Diagram.CascadeDiagramView :: public property System.Windows.Forms.ContextMenuStrip TreeContextMenu { get; }
 CascadeControl.Views.Diagram.CascadeDiagramView :: public virtual method System.Void ResetPan()
 CascadeControl.Views.Diagram.CascadeDiagramView :: type public class : System.Windows.Forms.ScrollableControl, CascadeControl.Views.ICascadeView, System.ComponentModel.IComponent, System.ComponentModel.ISynchronizeInvoke, System.IDisposable, System.Windows.Forms.IBindableComponent, System.Windows.Forms.IDropTarget, System.Windows.Forms.IWin32Window
-CascadeControl.Views.Diagram.TreeDrawer :: public static method CascadeControl.Views.Diagram.TreeImage RenderImage(CascadeControl.Trees.MenuTree tree, System.Drawing.Font font, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isChecked = null, CascadeControl.Views.Diagram.CascadeDiagramDrawScope scope = CascadeControl.Views.Diagram.CascadeDiagramDrawScope.WholeTree, CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay.Dimmed, CascadeControl.Trees.MenuNode selectedNode = null, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isExpanded = null, System.Boolean showIndex = false, System.Boolean showChildCount = false)
-CascadeControl.Views.Diagram.TreeDrawer :: public static method System.Drawing.Bitmap Render(CascadeControl.Trees.MenuTree tree, System.Drawing.Font font, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isChecked = null, CascadeControl.Views.Diagram.CascadeDiagramDrawScope scope = CascadeControl.Views.Diagram.CascadeDiagramDrawScope.WholeTree, CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay.Dimmed, CascadeControl.Trees.MenuNode selectedNode = null, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isExpanded = null, System.Boolean showIndex = false, System.Boolean showChildCount = false)
-CascadeControl.Views.Diagram.TreeDrawer :: public static method System.Void Draw(System.Windows.Forms.PictureBox pictureBox, CascadeControl.Trees.MenuTree tree, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isChecked = null, CascadeControl.Views.Diagram.CascadeDiagramDrawScope scope = CascadeControl.Views.Diagram.CascadeDiagramDrawScope.WholeTree, CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay.Dimmed, CascadeControl.Trees.MenuNode selectedNode = null, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isExpanded = null, System.Boolean showIndex = false, System.Boolean showChildCount = false)
+CascadeControl.Views.Diagram.TreeDrawer :: public static method CascadeControl.Views.Diagram.TreeImage RenderImage(CascadeControl.Trees.MenuTree tree, System.Drawing.Font font, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isChecked = null, CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay.Dimmed, CascadeControl.Trees.MenuNode selectedNode = null, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isExpanded = null, System.Boolean showIndex = false, System.Boolean showChildCount = false)
+CascadeControl.Views.Diagram.TreeDrawer :: public static method System.Drawing.Bitmap Render(CascadeControl.Trees.MenuTree tree, System.Drawing.Font font, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isChecked = null, CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay.Dimmed, CascadeControl.Trees.MenuNode selectedNode = null, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isExpanded = null, System.Boolean showIndex = false, System.Boolean showChildCount = false)
+CascadeControl.Views.Diagram.TreeDrawer :: public static method System.Void Draw(System.Windows.Forms.PictureBox pictureBox, CascadeControl.Trees.MenuTree tree, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isChecked = null, CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay uncheckedDisplay = CascadeControl.Views.Diagram.CascadeDiagramUncheckedDisplay.Dimmed, CascadeControl.Trees.MenuNode selectedNode = null, System.Func<CascadeControl.Trees.MenuNode, System.Boolean> isExpanded = null, System.Boolean showIndex = false, System.Boolean showChildCount = false)
 CascadeControl.Views.Diagram.TreeDrawer :: type public static class
 CascadeControl.Views.Diagram.TreeImage :: public method CascadeControl.Trees.MenuNode GetExpanderAt(System.Drawing.PointF location)
 CascadeControl.Views.Diagram.TreeImage :: public method CascadeControl.Trees.MenuNode GetNodeAt(System.Drawing.PointF location)

@@ -62,7 +62,7 @@ namespace CascadeControl.Views.Diagram
 
                 move.Dragged = true;
                 if (!_marks.Contains(move.PressedNode)) ClearMultiSelection();
-                if (_drawScope == CascadeDiagramDrawScope.WholeTree) _state.TrySelectNode(move.PressedNode);
+                _state.TrySelectNode(move.PressedNode);
             }
 
             move.LastClient = location;
@@ -160,7 +160,7 @@ namespace CascadeControl.Views.Diagram
             var siblingHeight = h * SIBLING_ZONE_HEIGHT_RATIO;
             var gap = DropZoneGap(h);
 
-            if (CanInsertSibling(_image, node))
+            if (CanInsertSibling(node))
             {
                 var before = ValidateDestination(move, new DropDestination(DropKind.InsertSibling, node.Parent, node.SiblingNumber - 1, node, isCopy));
                 if (before != null)
@@ -207,12 +207,8 @@ namespace CascadeControl.Views.Diagram
             return (dx * dx) + (dy * dy);
         }
 
-        private bool CanInsertSibling(TreeImage shown, MenuNode node) =>
-            node != null
-            && node.Parent != null
-            && !(_drawScope == CascadeDiagramDrawScope.SelectedSubtree
-                 && shown.Nodes.Count > 0
-                 && ReferenceEquals(node, shown.Nodes[0].Node));
+        private static bool CanInsertSibling(MenuNode node) =>
+            node != null && node.Parent != null;
 
         private static DropDestination ValidateDestination(MovePress move, DropDestination candidate)
         {

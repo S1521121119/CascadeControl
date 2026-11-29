@@ -84,21 +84,20 @@
 定義與動態組裝在 `CascadeControl/Views/Diagram/CascadeDiagramView.ContextMenu.cs`，快捷鍵顯示文字讀取自 `CascadeControl/Views/CascadeEditShortcuts.cs`。
 
 - **復原**、**重做**
-- **插入 > 之前**、**插入 > 之後**（在「選取的子樹」範圍模式下停用）
+- **插入 > 之前**、**插入 > 之後**
 - **建立子節點**（僅對葉節點啟用）
 - **重新命名**
 - **複製**、**複製(路徑)**、**剪下**
 - **貼上 > 之前**、**貼上 > 之後**、**貼上 > 作為子節點**（剪貼簿有節點資料時啟用，「作為子節點」僅對葉節點啟用）
 - **刪除**
 - **全部展開**、**全部摺疊**（僅對有子節點的節點啟用）
-- **範圍 > 整棵樹**、**範圍 > 選取的子樹**
 - **顯示 > 符合視窗大小**、**重設縮放**、**放大**、**縮小**（以可視區中心為錨點）
 
 ## 各 `.cs` 檔案職責總覽
 
 - `MindMap/MainForm.cs`、`MindMap/MainForm.Designer.cs`：主功能表（File、Edit、View）點擊與快捷鍵設定、外部拖放 CSV 開檔、未存檔關閉確認框、狀態列（節點數、層數、選取、縮放百分比）更新。
 - `MindMap/MindMapDiagramView.cs`：MindMap 專屬互動覆寫，包含左鍵點節點選取、`Tab` 插入子項、`Enter` 下方插入同層、`Ctrl+A` 全選，以及讓主功能表快捷鍵優先於基底編輯快捷鍵。
-- `CascadeControl/Views/Diagram/CascadeDiagramView.cs`：右鍵選單物件建立與事件掛載、檢視模式屬性（`DrawScope`、`ZoomFactor`、`ShowIndex`、`ShowChildCount`、`StepIntoCollapsed`）。
+- `CascadeControl/Views/Diagram/CascadeDiagramView.cs`：右鍵選單物件建立與事件掛載、檢視模式屬性（`ZoomFactor`、`ShowIndex`、`ShowChildCount`、`StepIntoCollapsed`）。
 - `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`：畫布滑鼠事件（Hover、Click、DoubleClick、MouseDown、MouseMove、MouseUp、CaptureChanged）與鍵盤分派（方向鍵、`Space` 與中文輸入法 `WndProc` 修正、`*`、數字鍵跳轉、`Esc`、編輯快捷鍵派發）。
 - `CascadeControl/Views/Diagram/CascadeDiagramView.MultiSelect.cs`：框選多選、`Ctrl` + 點選切換、拖曳時邊緣自動捲動、全選與清除多選、多選與選取框繪製。
 - `CascadeControl/Views/Diagram/CascadeDiagramView.DragMove.cs`：左鍵拖曳搬移、`Ctrl` + 拖曳複製、拖曳中即時切換搬移與複製、落點判定（兄弟間隙、上下 20% 邊緣、目標子節點）、預覽與目標高亮相框繪製。

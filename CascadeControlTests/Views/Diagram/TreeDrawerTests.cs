@@ -38,7 +38,7 @@ namespace CascadeControlTests.Views.Diagram
             var c = Find(tree, "C");
 
             using (var plain = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont))
-            using (var preview = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null, CascadeDiagramDrawScope.WholeTree,
+            using (var preview = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null,
                 CascadeDiagramUncheckedDisplay.Dimmed, null, null, null, new TreeDrawer.MovePreview(c, new[] { a1 })))
             {
                 Assert.AreEqual(2, preview.Nodes.Count(node => ReferenceEquals(node.Node, a1)), "原處一份、目標底下一份");
@@ -82,7 +82,7 @@ namespace CascadeControlTests.Views.Diagram
             var a1 = Find(tree, "A", "A1");
             var c = Find(tree, "C");
 
-            using (var move = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null, CascadeDiagramDrawScope.WholeTree,
+            using (var move = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null,
                 CascadeDiagramUncheckedDisplay.Dimmed, a1, null, null, new TreeDrawer.MovePreview(c, 0, new[] { a1 }, isCopy: false, focusedNode: a1)))
             {
                 var leaving = move.Nodes.Single(n => ReferenceEquals(n.Node, a1) && n.IsLeaving);
@@ -97,7 +97,7 @@ namespace CascadeControlTests.Views.Diagram
                 Assert.IsTrue(HasRedPixel(move.Image, topBorderBand), "焦點節點的預覽複本外圍要有紅色選取框");
             }
 
-            using (var copy = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null, CascadeDiagramDrawScope.WholeTree,
+            using (var copy = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null,
                 CascadeDiagramUncheckedDisplay.Dimmed, a1, null, null, new TreeDrawer.MovePreview(c, 0, new[] { a1 }, isCopy: true, focusedNode: a1)))
             {
                 Assert.IsFalse(copy.Nodes.Any(n => n.IsLeaving), "複製模式不標示任何節點為即將離開");
@@ -121,7 +121,7 @@ namespace CascadeControlTests.Views.Diagram
             var b = Find(tree, "B");
             var c = Find(tree, "C");
 
-            using (var preview = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null, CascadeDiagramDrawScope.WholeTree,
+            using (var preview = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null,
                 CascadeDiagramUncheckedDisplay.Dimmed, c, null, null, new TreeDrawer.MovePreview(tree.Root, 1, new[] { c }, isCopy: false, focusedNode: c)))
             {
                 var aNode = preview.Nodes.Single(n => ReferenceEquals(n.Node, a));
@@ -151,7 +151,7 @@ namespace CascadeControlTests.Views.Diagram
             }
 
             using (var plain = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont, selectedNode: a))
-            using (var cut = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null, CascadeDiagramDrawScope.WholeTree,
+            using (var cut = TreeDrawer.RenderImageWithPlaceholder(tree, SystemFonts.DefaultFont, null,
                 CascadeDiagramUncheckedDisplay.Dimmed, a, null, null, isCut: node => ReferenceEquals(node, a)))
             {
                 Assert.IsFalse(cut.Nodes.Any(n => n.IsGhost || n.IsLeaving), "待剪下節點不是拖曳預覽的 ghost 或 leaving");
@@ -376,7 +376,7 @@ namespace CascadeControlTests.Views.Diagram
         {
             var checkSet = (imageView.State as CascadeCheckableState)?.CheckSet;
             var isChecked = checkSet == null ? (System.Func<MenuNode, bool>)null : checkSet.IsChecked;
-            using (var layout = TreeDrawer.RenderImage(tree, imageView.Font, isChecked, imageView.DrawScope, imageView.UncheckedDisplay, imageView.SelectedNode as MenuNode, imageView.IsExpanded, imageView.ShowIndex))
+            using (var layout = TreeDrawer.RenderImage(tree, imageView.Font, isChecked, imageView.UncheckedDisplay, imageView.SelectedNode as MenuNode, imageView.IsExpanded, imageView.ShowIndex))
             {
                 return layout.Nodes.Single(node => ReferenceEquals(node.Node, target));
             }
@@ -648,18 +648,18 @@ namespace CascadeControlTests.Views.Diagram
                 imageView.TreeContextMenu.Show(imageView, new Point(10, 10));
                 var plainItems = imageView.TreeContextMenu.Items.Cast<ToolStripItem>().Select(item => item.Text).ToList();
                 imageView.TreeContextMenu.Close();
-                CollectionAssert.AreEqual(new[] { "範圍", "顯示" }, plainItems);
+                CollectionAssert.AreEqual(new[] { "顯示" }, plainItems);
 
                 imageView.State = new CascadeCheckableState();
                 imageView.ShowChecks = true;
                 imageView.TreeContextMenu.Show(imageView, new Point(10, 10));
                 var checkboxItems = imageView.TreeContextMenu.Items.Cast<ToolStripItem>().Select(item => item.Text).ToList();
-                CollectionAssert.AreEqual(new[] { "範圍", "未勾選節點", "顯示" }, checkboxItems);
+                CollectionAssert.AreEqual(new[] { "未勾選節點", "顯示" }, checkboxItems);
 
                 var settingsChanged = 0;
                 imageView.DrawSettingsChanged += (sender, e) => settingsChanged++;
 
-                var uncheckedMenu = (ToolStripMenuItem)imageView.TreeContextMenu.Items[1];
+                var uncheckedMenu = (ToolStripMenuItem)imageView.TreeContextMenu.Items[0];
                 var hideChoice = uncheckedMenu.DropDownItems.Cast<ToolStripMenuItem>().Single(item => item.Text == "隱藏");
                 hideChoice.PerformClick();
                 imageView.TreeContextMenu.Close();

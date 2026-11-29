@@ -17,7 +17,7 @@ namespace CascadeControl.Views.Diagram
         /// 依 <see cref="State"/> 目前的樹、選取與勾選重畫。
         /// </summary>
         /// <remarks>
-        /// <see cref="CascadeDiagramDrawScope.SelectedSubtree"/> 沒有選取時畫成空白；<see cref="State"/> 的 <see cref="CascadeState.Tree"/> 為 null 時也畫成空白。
+        /// <see cref="State"/> 的 <see cref="CascadeState.Tree"/> 為 null 時畫成空白。
         /// 插入或建立子節點的編輯框開著時，新節點的位置另外畫一個空白方塊。
         /// </remarks>
         public void Redraw()
@@ -32,13 +32,12 @@ namespace CascadeControl.Views.Diagram
             SyncExpandTree();
 
             var selected = _state.SelectedNode as MenuNode;
-            if (_drawScope == CascadeDiagramDrawScope.SelectedSubtree && selected == null) tree = null;
 
             var checkSet = DisplayedCheckSet;
             var isChecked = checkSet == null ? (Func<MenuNode, bool>)null : checkSet.IsChecked;
             var isCut = SyncPendingCut(redrawOnClear: false) ? (Func<MenuNode, bool>)IsInPendingCut : null;
 
-            return TreeDrawer.RenderImageWithPlaceholder(tree, Font, isChecked, _drawScope, _uncheckedDisplay, selected, IsExpanded, _edit?.Placeholder, preview, _zoomFactor, _showIndex, _showChildCount, isCut);
+            return TreeDrawer.RenderImageWithPlaceholder(tree, Font, isChecked, _uncheckedDisplay, selected, IsExpanded, _edit?.Placeholder, preview, _zoomFactor, _showIndex, _showChildCount, isCut);
         }
 
         // ShowChecks 關閉時當成沒有勾選資訊。
@@ -209,7 +208,7 @@ namespace CascadeControl.Views.Diagram
                 b.Height * scale));
         }
 
-        // 節點畫在圖上的那一格；沒畫出來（被收合、隱藏，或不在範圍內）時為 null。
+        // 節點畫在圖上的那一格；沒畫出來（被收合或隱藏）時為 null。
         private TreeImageNode FindImageNode(MenuNode node)
         {
             return node == null || _image == null ? null : _image.Nodes.FirstOrDefault(imageNode => ReferenceEquals(imageNode.Node, node));
