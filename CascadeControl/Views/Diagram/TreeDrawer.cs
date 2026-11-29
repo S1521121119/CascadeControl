@@ -99,9 +99,16 @@ namespace CascadeControl.Views.Diagram
             public MenuNode Node { get; } = new MenuNode(string.Empty);
         }
 
+        // 拖曳預覽時為外圍虛線插入區塊預留的間距參數（與 CascadeDiagramView.DragMove 對應）。
+        private const float DROP_ZONE_SIBLING_HEIGHT_RATIO = 0.75f;
+        private const float DROP_ZONE_GAP_RATIO = 0.1f;
+        private const float DROP_ZONE_MAX_GAP = 2f;
+        private const float DROP_ZONE_CLEARANCE = 8f;
+
         /// <summary>
         /// 拖曳移動或複製時的預覽：<see cref="Nodes"/>（連同子孫）另外接一份在 <see cref="Parent"/> 底下第 <see cref="InsertIndex"/> 個位置，畫成半透明；
         /// 移動模式時原處標示為即將離開（調淡、灰色虛線外框與紅色叉叉），複製模式時原處維持原樣。
+        /// 指定 <see cref="AnchorNode"/> 與預留方向時，排版會暫時閃開該節點外圍的虛線插入區塊，放開套用後恢復原本間距。
         /// </summary>
         internal sealed class MovePreview
         {
@@ -112,13 +119,26 @@ namespace CascadeControl.Views.Diagram
             {
             }
 
-            public MovePreview(MenuNode parent, int insertIndex, IReadOnlyList<MenuNode> nodes, bool isCopy = false, MenuNode focusedNode = null)
+            public MovePreview(
+                MenuNode parent,
+                int insertIndex,
+                IReadOnlyList<MenuNode> nodes,
+                bool isCopy = false,
+                MenuNode focusedNode = null,
+                MenuNode anchorNode = null,
+                bool reserveBeforeAnchor = false,
+                bool reserveAfterAnchor = false,
+                bool reserveRightOfAnchor = false)
             {
                 Parent = parent;
                 InsertIndex = insertIndex;
                 Nodes = nodes;
                 IsCopy = isCopy;
                 FocusedNode = focusedNode;
+                AnchorNode = anchorNode;
+                ReserveBeforeAnchor = reserveBeforeAnchor;
+                ReserveAfterAnchor = reserveAfterAnchor;
+                ReserveRightOfAnchor = reserveRightOfAnchor;
                 _moved = new HashSet<MenuNode>(nodes);
             }
 
@@ -131,6 +151,14 @@ namespace CascadeControl.Views.Diagram
             public bool IsCopy { get; }
 
             public MenuNode FocusedNode { get; }
+
+            public MenuNode AnchorNode { get; }
+
+            public bool ReserveBeforeAnchor { get; }
+
+            public bool ReserveAfterAnchor { get; }
+
+            public bool ReserveRightOfAnchor { get; }
 
             public bool IsMoved(MenuNode node) => _moved.Contains(node);
 
@@ -368,7 +396,7 @@ namespace CascadeControl.Views.Diagram
                 using (var scratch = new Bitmap(1, 1))
                 using (var g = Graphics.FromImage(scratch))
                 {
-                    size = Arrange(g, font, format, roots, nodes);
+                    size = Arrange(g, font, format, roots, nodes, preview);
                 }
 
                 var scale = Math.Min(zoom, Math.Min(MAX_BITMAP_SIDE / size.Width, MAX_BITMAP_SIDE / size.Height));
@@ -644,11 +672,16 @@ namespace CascadeControl.Views.Diagram
 
         #region 排版
 
-        private static SizeF Arrange(Graphics g, Font font, StringFormat format, List<LayoutNode> roots, List<LayoutNode> nodes)
+        private static SizeF Arrange(Graphics g, Font font, StringFormat format, List<LayoutNode> roots, List<LayoutNode> nodes, MovePreview preview)
         {
             var lineHeight = (float)Math.Ceiling(font.GetHeight(g));
             var boxHeight = lineHeight + PADDING_Y * 2f;
+            var dropZoneGap = Math.Min(boxHeight * DROP_ZONE_GAP_RATIO, DROP_ZONE_MAX_GAP);
             var levelGap = Math.Max(MIN_LEVEL_GAP, boxHeight);
+            if (preview != null && preview.ReserveRightOfAnchor)
+            {
+                levelGap = Math.Max(levelGap, dropZoneGap + boxHeight + DROP_ZONE_CLEARANCE);
+            }
 
             var numberWidths = new List<float>();
             var nameWidths = new List<float>();
@@ -684,10 +717,13 @@ namespace CascadeControl.Views.Diagram
                 x += levelWidths[level] + levelGap;
             }
 
-            var rows = 0;
-            foreach (var root in roots) AssignRows(root, ref rows);
-
             var rowPitch = boxHeight + ROW_GAP;
+            var anchorClearancePixels = Math.Max(0f, dropZoneGap + (boxHeight * DROP_ZONE_SIBLING_HEIGHT_RATIO) + DROP_ZONE_CLEARANCE - ROW_GAP);
+            var anchorClearanceRows = anchorClearancePixels / rowPitch;
+
+            var rows = 0f;
+            foreach (var root in roots) AssignRows(root, ref rows, preview, anchorClearanceRows);
+
             foreach (var node in nodes)
             {
                 var top = MARGIN + node.CenterY * rowPitch;
@@ -701,17 +737,53 @@ namespace CascadeControl.Views.Diagram
                 MARGIN * 2f + rows * rowPitch - ROW_GAP);
         }
 
-        private static void AssignRows(LayoutNode node, ref int nextRow)
+        private static void AssignRows(LayoutNode node, ref float nextRow, MovePreview preview, float anchorClearanceRows)
         {
+            var isAnchor = preview != null
+                && !node.IsGhost
+                && !node.IsLeaving
+                && ReferenceEquals(node.Source, preview.AnchorNode);
+
             if (node.Children.Count == 0)
             {
-                node.CenterY = nextRow++;
+                if (isAnchor && preview.ReserveBeforeAnchor) nextRow += anchorClearanceRows;
+
+                node.CenterY = nextRow;
+                nextRow += 1f;
+
+                if (isAnchor && preview.ReserveAfterAnchor) nextRow += anchorClearanceRows;
                 return;
             }
 
-            foreach (var child in node.Children) AssignRows(child, ref nextRow);
+            var startRow = nextRow;
+            foreach (var child in node.Children) AssignRows(child, ref nextRow, preview, anchorClearanceRows);
 
             node.CenterY = (node.Children[0].CenterY + node.Children[node.Children.Count - 1].CenterY) / 2f;
+
+            if (isAnchor && preview.ReserveBeforeAnchor)
+            {
+                var headroom = node.CenterY - startRow;
+                var extraBefore = Math.Max(0f, anchorClearanceRows - headroom);
+                if (extraBefore > 0f)
+                {
+                    ShiftSubtreeRows(node, extraBefore);
+                    nextRow += extraBefore;
+                }
+            }
+
+            if (isAnchor && preview.ReserveAfterAnchor)
+            {
+                var lastRow = nextRow - 1f;
+                var footroom = lastRow - node.CenterY;
+                var extraAfter = Math.Max(0f, anchorClearanceRows - footroom);
+                if (extraAfter > 0f) nextRow += extraAfter;
+            }
+        }
+
+        private static void ShiftSubtreeRows(LayoutNode node, float delta)
+        {
+            node.CenterY += delta;
+            foreach (var child in node.Children) ShiftSubtreeRows(child, delta);
         }
 
         private static float MeasureWidth(Graphics g, Font font, StringFormat format, string text)

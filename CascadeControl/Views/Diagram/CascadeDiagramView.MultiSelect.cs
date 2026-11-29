@@ -33,8 +33,9 @@ namespace CascadeControl.Views.Diagram
         /// 右鍵點在多選的節點上時，功能表的「複製」、「複製(路徑)」、「剪下」、「刪除」也是。貼上的位置跟著多選，見 <see cref="Paste"/>。
         /// </para>
         /// <para>
-        /// 不是唯讀時，按住節點拖到另一個節點上放開，節點（連同子孫）移到它的子節點最後面（<see cref="CascadeControl.State.CascadeState.MoveNodes(IReadOnlyList{MenuNode}, MenuNode, int)"/>）；
-        /// 拖到兄弟之間或首尾邊緣時插入同層指定位置；按住 Ctrl 拖曳改為複製。按住的是多選的節點時移動或複製整個多選，否則只操作按住的那一個。
+        /// 不是唯讀時，按住節點拖曳會依滑鼠位置找出最近的可插入節點，並在節點外圍以虛線區塊與圓形加號標示可插入的兄弟位置（上緣／下緣，高度為節點高度的 3/4）與子節點位置（右緣，寬度等於節點高度）。
+        /// 拖入右緣區塊放開會移到該節點的子節點最後面（<see cref="CascadeControl.State.CascadeState.MoveNodes(IReadOnlyList{MenuNode}, MenuNode, int)"/>），
+        /// 拖入上緣或下緣區塊放開則插入同層指定位置；按住 Ctrl 拖曳改為複製。按住的是多選的節點時移動或複製整個多選，否則只操作按住的那一個。
         /// 拖曳時會標示被按住的節點，預覽結果以半透明顯示在新位置（移動時原處調淡、虛線外框並畫紅叉，複製時原處維持原樣）。按 Esc 取消。
         /// </para>
         /// </remarks>

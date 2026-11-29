@@ -133,13 +133,14 @@ namespace CascadeControl.Views.Diagram
                 var previewSize = preview.Image.Size;
                 var origin = new PointF(offset.X + (_move.Offset.X * scale), offset.Y + (_move.Offset.Y * scale));
                 e.Graphics.DrawImage(preview.Image, new RectangleF(origin.X, origin.Y, previewSize.Width * scale, previewSize.Height * scale));
-                PaintDropTarget(e.Graphics);
+                PaintDropZones(e.Graphics);
                 return;
             }
 
             var size = _image.Image.Size;
             e.Graphics.DrawImage(_image.Image, new RectangleF(offset.X, offset.Y, size.Width * scale, size.Height * scale));
             PaintMarks(e.Graphics);
+            PaintDropZones(e.Graphics);
         }
 
         /// <inheritdoc />

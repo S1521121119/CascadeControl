@@ -259,20 +259,20 @@ namespace CascadeControlTests.Views.Diagram
         });
 
         [TestMethod]
-        public void DragMarkedNodesOntoNode_MovesThemUnderIt_StaysMarked()
+        public void DragMarkedNodesOntoChildZone_MovesThemUnderIt_StaysMarked()
         {
             using (var f = new Fixture())
             {
                 f.CtrlClick("A > A1");
                 f.CtrlClick("B");
                 var a1 = f.Node("A > A1");
-                var c = f.Center("C");
+                var cChild = f.ChildZoneCenter("C");
 
                 f.View.Down(f.Center("A > A1"));
-                f.View.DragTo(c);
+                f.View.DragTo(cChild);
                 f.AssertShape("A", "A > A1", "A > A2", "B", "C");
 
-                f.View.Up(c);
+                f.View.Up(cChild);
                 f.AssertShape("A", "A > A2", "C", "C > A1", "C > B");
                 Assert.AreSame(a1, f.View.SelectedNode);
                 f.AssertMarks("C > A1", "C > B");
@@ -287,11 +287,11 @@ namespace CascadeControlTests.Views.Diagram
             {
                 f.CtrlClick("A > A1");
                 var b = f.Node("B");
-                var c = f.Center("C");
+                var cChild = f.ChildZoneCenter("C");
 
                 f.View.Down(f.Center("B"));
-                f.View.DragTo(c);
-                f.View.Up(c);
+                f.View.DragTo(cChild);
+                f.View.Up(cChild);
 
                 f.AssertShape("A", "A > A1", "A > A2", "C", "C > B");
                 Assert.AreSame(b, f.View.SelectedNode);
@@ -324,12 +324,12 @@ namespace CascadeControlTests.Views.Diagram
             {
                 f.CtrlClick("A > A1");
                 f.CtrlClick("B");
-                var c = f.Center("C");
+                var cChild = f.ChildZoneCenter("C");
 
                 f.View.Down(f.Center("A > A1"));
-                f.View.DragTo(c);
+                f.View.DragTo(cChild);
                 Assert.IsTrue(f.Key(Keys.Escape));
-                f.View.Up(c);
+                f.View.Up(cChild);
 
                 f.AssertShape("A", "A > A1", "A > A2", "B", "C");
                 f.AssertMarks("A > A1", "B");
@@ -406,11 +406,11 @@ namespace CascadeControlTests.Views.Diagram
         {
             using (var f = new Fixture())
             {
-                var c = f.Center("C");
+                var cChild = f.ChildZoneCenter("C");
                 f.View.Down(f.Center("B"));
-                f.View.DragTo(c);
+                f.View.DragTo(cChild);
                 f.View.PressCtrlKey(true);
-                f.View.Up(c);
+                f.View.Up(cChild);
                 f.View.ControlDown = false;
 
                 f.AssertShape("A", "A > A1", "A > A2", "B", "C", "C > B");
@@ -423,9 +423,9 @@ namespace CascadeControlTests.Views.Diagram
                 f.CtrlClick("B");
                 f.AssertMarks("A > A1", "B");
                 f.View.Down(f.Center("B"));
-                f.View.DragTo(c);
+                f.View.DragTo(cChild);
                 f.View.PressCtrlKey(true);
-                f.View.Up(c);
+                f.View.Up(cChild);
                 f.View.ControlDown = false;
 
                 f.AssertShape("A", "A > A1", "A > A2", "B", "C", "C > A1", "C > B");
@@ -441,10 +441,10 @@ namespace CascadeControlTests.Views.Diagram
         {
             using (var f = new Fixture())
             {
-                var c = f.Center("C");
+                var cChild = f.ChildZoneCenter("C");
                 f.View.Down(f.Center("B"), control: true);
-                f.View.DragTo(c);
-                f.View.Up(c);
+                f.View.DragTo(cChild);
+                f.View.Up(cChild);
                 f.View.ControlDown = false;
 
                 f.AssertShape("A", "A > A1", "A > A2", "B", "C", "C > B");
@@ -452,7 +452,7 @@ namespace CascadeControlTests.Views.Diagram
                 Assert.AreEqual(0, f.Clicks.Count);
 
                 var b = f.Node("B");
-                var target = f.Center("A");
+                var target = f.ChildZoneCenter("A");
                 f.View.Down(f.Center("B"), control: true);
                 f.View.DragTo(target);
                 f.View.PressCtrlKey(false);
@@ -477,15 +477,13 @@ namespace CascadeControlTests.Views.Diagram
                 f.View.Up(betweenAB);
                 f.AssertShape("A", "A > A1", "A > A2", "C", "B");
 
-                aBounds = f.BoundsOf("A");
-                var beforeA = new Point(aBounds.Left + (aBounds.Width / 2), aBounds.Top + 1);
+                var beforeA = f.AboveZoneCenter("A");
                 f.View.Down(f.Center("B"));
                 f.View.DragTo(beforeA);
                 f.View.Up(beforeA);
                 f.AssertShape("B", "A", "A > A1", "A > A2", "C");
 
-                var cBounds = f.BoundsOf("C");
-                var afterC = new Point(cBounds.Left + (cBounds.Width / 2), cBounds.Bottom + 3);
+                var afterC = f.BelowZoneCenter("C");
                 f.View.Down(f.Center("B"));
                 f.View.DragTo(afterC);
                 f.View.Up(afterC);
@@ -500,8 +498,9 @@ namespace CascadeControlTests.Views.Diagram
                 f.AssertShape("A", "A > A1", "A > B", "A > A2", "C");
 
                 a1Bounds = f.BoundsOf("A > A1");
-                var belowA1 = new Point(a1Bounds.Left + (a1Bounds.Width / 2), a1Bounds.Bottom - 1);
+                var belowA1 = f.BelowZoneCenter("A > A1");
                 f.View.Down(f.Center("A > A1"), control: true);
+                f.View.DragTo(new Point(a1Bounds.Left + (a1Bounds.Width / 2), a1Bounds.Bottom - 1));
                 f.View.DragTo(belowA1);
                 f.View.Up(belowA1);
                 f.View.ControlDown = false;
@@ -546,11 +545,11 @@ namespace CascadeControlTests.Views.Diagram
                 f.CtrlClick("A > A1");
                 f.AssertMarks("A > A1", "B");
                 f.Select("A > A1");
-                var c = f.Center("C");
+                var cChild = f.ChildZoneCenter("C");
                 f.View.Down(f.Center("B"));
-                f.View.DragTo(c);
+                f.View.DragTo(cChild);
                 Assert.AreSame(b, f.View.SelectedNode, "多選拖曳中標示被按住的節點 B");
-                f.View.Up(c);
+                f.View.Up(cChild);
 
                 f.AssertShape("A", "A > A2", "C", "C > A1", "C > B");
                 Assert.AreSame(b, f.View.SelectedNode, "多選移動完成後仍選取被按住的節點 B");
@@ -566,19 +565,228 @@ namespace CascadeControlTests.Views.Diagram
                 f.Select("A");
                 f.View.DrawScope = CascadeDiagramDrawScope.SelectedSubtree;
 
-                var aBounds = f.BoundsOf("A");
-                var aboveA = new Point(aBounds.Left + (aBounds.Width / 2), aBounds.Top - 3);
+                var aboveA = f.AboveZoneCenter("A");
                 f.View.Down(f.Center("A > A1"));
                 f.View.DragTo(aboveA);
+                CollectionAssert.AreEqual(
+                    new[] { CascadeDiagramView.DropZoneSlot.AsChild },
+                    f.View.DragDropZones.Select(zone => zone.Slot).ToArray(),
+                    "子樹根節點不能插入兄弟，只顯示子節點區塊");
                 f.View.Up(aboveA);
                 f.AssertShape("A", "A > A1", "A > A2", "B", "C");
 
-                var a1Bounds = f.BoundsOf("A > A1");
-                var beforeA1 = new Point(a1Bounds.Left + (a1Bounds.Width / 2), a1Bounds.Top + 1);
+                var beforeA1 = f.AboveZoneCenter("A > A1");
                 f.View.Down(f.Center("A > A2"));
                 f.View.DragTo(beforeA1);
                 f.View.Up(beforeA1);
                 f.AssertShape("A", "A > A2", "A > A1", "B", "C");
+            }
+        }
+
+        [TestMethod]
+        public void DragOntoNodeInterior_DoesNotDrop_ShowsExternalDropZonesWithExpectedSizes()
+        {
+            using (var f = new Fixture())
+            {
+                var cCenter = f.Center("C");
+                var cBounds = f.BoundsOf("C");
+
+                f.View.Down(f.Center("A > A1"));
+                f.View.DragTo(cCenter);
+
+                Assert.AreSame(f.Node("C"), f.View.DragFocusNode, "應鎖定離滑鼠最近的節點 C");
+                var zones = f.View.DragDropZones;
+                CollectionAssert.AreEquivalent(
+                    new[]
+                    {
+                        CascadeDiagramView.DropZoneSlot.SiblingBefore,
+                        CascadeDiagramView.DropZoneSlot.SiblingAfter,
+                        CascadeDiagramView.DropZoneSlot.AsChild,
+                    },
+                    zones.Select(zone => zone.Slot).ToArray());
+
+                var topZone = f.View.ToClientRectangleF(zones.Single(zone => zone.Slot == CascadeDiagramView.DropZoneSlot.SiblingBefore).Bounds);
+                var bottomZone = f.View.ToClientRectangleF(zones.Single(zone => zone.Slot == CascadeDiagramView.DropZoneSlot.SiblingAfter).Bounds);
+                var rightZone = f.View.ToClientRectangleF(zones.Single(zone => zone.Slot == CascadeDiagramView.DropZoneSlot.AsChild).Bounds);
+
+                Assert.IsTrue(topZone.Bottom <= cBounds.Top, "上緣兄弟區塊應在節點上方之外");
+                Assert.AreEqual(cBounds.Width, topZone.Width, 2f);
+                Assert.AreEqual(cBounds.Height * 0.75f, topZone.Height, 2f);
+
+                Assert.IsTrue(bottomZone.Top >= cBounds.Bottom, "下緣兄弟區塊應在節點下方之外");
+                Assert.AreEqual(cBounds.Width, bottomZone.Width, 2f);
+                Assert.AreEqual(cBounds.Height * 0.75f, bottomZone.Height, 2f);
+
+                Assert.IsTrue(rightZone.Left >= cBounds.Right, "右方子節點區塊應在節點右側之外");
+                Assert.AreEqual(cBounds.Height, rightZone.Width, 2f);
+                Assert.AreEqual(cBounds.Height, rightZone.Height, 2f);
+
+                // 確認繪製虛線區塊與圓形加號不會拋例外且確實在右側區塊有畫出非背景像素。
+                using (var bitmap = new Bitmap(f.View.Width, f.View.Height))
+                {
+                    f.View.DrawToBitmap(bitmap, new Rectangle(Point.Empty, f.View.Size));
+                    var hasNonWhite = false;
+                    var left = Math.Max(0, (int)Math.Floor(rightZone.Left));
+                    var right = Math.Min(bitmap.Width - 1, (int)Math.Ceiling(rightZone.Right));
+                    var top = Math.Max(0, (int)Math.Floor(rightZone.Top));
+                    var bottom = Math.Min(bitmap.Height - 1, (int)Math.Ceiling(rightZone.Bottom));
+                    for (var y = top; y <= bottom && !hasNonWhite; y++)
+                    {
+                        for (var x = left; x <= right; x++)
+                        {
+                            var pixel = bitmap.GetPixel(x, y);
+                            if (pixel.R != 255 || pixel.G != 255 || pixel.B != 255)
+                            {
+                                hasNonWhite = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    Assert.IsTrue(hasNonWhite, "右方子節點區塊應繪出虛線框與圓形加號");
+                }
+
+                // 放開在節點內部（不在任何外圍區塊內）不應移動節點。
+                f.View.Up(cCenter);
+                f.AssertShape("A", "A > A1", "A > A2", "B", "C");
+                Assert.IsNull(f.View.DragFocusNode);
+            }
+        }
+
+        [TestMethod]
+        public void DragNearNode_HidesNoOpZoneInMoveMode_AndKeepsDisplayedZoneStickyAcrossAdjacentNode()
+        {
+            using (var f = new Fixture())
+            {
+                // B 緊接在 C 上方，移動 B 到 C 時，C 上緣是原地無效槽位不顯示；按住 Ctrl 複製時才顯示。
+                var cCenter = f.Center("C");
+                f.View.Down(f.Center("B"));
+                f.View.DragTo(cCenter);
+                Assert.AreSame(f.Node("C"), f.View.DragFocusNode);
+                CollectionAssert.AreEquivalent(
+                    new[] { CascadeDiagramView.DropZoneSlot.SiblingAfter, CascadeDiagramView.DropZoneSlot.AsChild },
+                    f.View.DragDropZones.Select(zone => zone.Slot).ToArray());
+
+                f.View.PressCtrlKey(true);
+                CollectionAssert.AreEquivalent(
+                    new[]
+                    {
+                        CascadeDiagramView.DropZoneSlot.SiblingBefore,
+                        CascadeDiagramView.DropZoneSlot.SiblingAfter,
+                        CascadeDiagramView.DropZoneSlot.AsChild,
+                    },
+                    f.View.DragDropZones.Select(zone => zone.Slot).ToArray());
+                f.View.PressCtrlKey(false);
+                f.View.Up(cCenter);
+                f.AssertShape("A", "A > A1", "A > A2", "B", "C");
+
+                // 拖曳 C 先停在 A > A2 上顯示其外圍區塊，再移進 A > A2 上緣區塊（與 A > A1 重疊）放開，應成功插在 A > A2 之前。
+                var a2Center = f.Center("A > A2");
+                f.View.Down(f.Center("C"));
+                f.View.DragTo(a2Center);
+                Assert.AreSame(f.Node("A > A2"), f.View.DragFocusNode);
+
+                var topZone = f.View.ToClientRectangleF(
+                    f.View.DragDropZones.Single(zone => zone.Slot == CascadeDiagramView.DropZoneSlot.SiblingBefore).Bounds);
+                var topCenter = new Point((int)Math.Round(topZone.X + (topZone.Width / 2f)), (int)Math.Round(topZone.Y + (topZone.Height / 2f)));
+                f.View.DragTo(topCenter);
+                Assert.AreSame(f.Node("A > A2"), f.View.DragFocusNode);
+                f.View.Up(topCenter);
+
+                f.AssertShape("A", "A > A1", "A > C", "A > A2", "B");
+            }
+        }
+
+        [TestMethod]
+        public void DragPreview_ClearsExternalDropZones_AndRestoresNormalSpacingOnDrop()
+        {
+            using (var view = new ProbeView { ReadOnly = false, Size = new Size(600, 500) })
+            {
+                var tree = new MenuTree();
+                tree.ExpandAndAddPaths("Root", "Item 01|Item 02|Item 03|Item 04|Item 05");
+                view.SetTree(tree);
+                var root = tree.Root.Children[0];
+                view.SetExpanded(root, true);
+
+                MenuNode Item(string name) => root.Children.Single(node => node.Name == name);
+                RectangleF ClientBounds(MenuNode node)
+                {
+                    var imgNode = view.DragPreview != null
+                        ? view.DragPreview.Nodes.First(n => !n.IsGhost && ReferenceEquals(n.Node, node))
+                        : null;
+                    if (imgNode != null)
+                    {
+                        var previewOffset = view.DragPreviewOffset;
+                        return view.ToClientRectangleF(new RectangleF(imgNode.Bounds.X + previewOffset.X, imgNode.Bounds.Y + previewOffset.Y, imgNode.Bounds.Width, imgNode.Bounds.Height));
+                    }
+
+                    int left = int.MaxValue, top = int.MaxValue, right = int.MinValue, bottom = int.MinValue;
+                    for (var y = 0; y < view.Height; y++)
+                    {
+                        for (var x = 0; x < view.Width; x++)
+                        {
+                            if (!ReferenceEquals(view.GetNodeAt(new Point(x, y)), node)) continue;
+                            left = Math.Min(left, x);
+                            top = Math.Min(top, y);
+                            right = Math.Max(right, x + 1);
+                            bottom = Math.Max(bottom, y + 1);
+                        }
+                    }
+
+                    return RectangleF.FromLTRB(left, top, right, bottom);
+                }
+
+                Point CenterOf(RectangleF r) => new Point((int)Math.Round(r.X + (r.Width / 2f)), (int)Math.Round(r.Y + (r.Height / 2f)));
+
+                var item03Before = ClientBounds(Item("Item 03"));
+                var item04Before = ClientBounds(Item("Item 04"));
+                var item05Before = ClientBounds(Item("Item 05"));
+                var normalGap = item04Before.Top - item03Before.Bottom;
+
+                // 多選 Item 04 與 Item 05，拖到 Item 03 上緣插入區塊。
+                view.MouseDownUp(CenterOf(item04Before), control: true, dragTo: null);
+                view.MouseDownUp(CenterOf(item05Before), control: true, dragTo: null);
+
+                view.Down(CenterOf(item04Before));
+                view.DragTo(CenterOf(item03Before));
+                Assert.AreSame(Item("Item 03"), view.DragFocusNode);
+
+                var topZone = view.DragDropZones.Single(zone => zone.Slot == CascadeDiagramView.DropZoneSlot.SiblingBefore);
+                var topZoneClient = view.ToClientRectangleF(topZone.Bounds);
+                var dropPoint = CenterOf(topZoneClient);
+                view.DragTo(dropPoint);
+
+                var preview = view.DragPreview;
+                Assert.IsNotNull(preview, "進入上緣區塊後應產生預覽圖");
+                var offset = view.DragPreviewOffset;
+
+                foreach (var previewNode in preview.Nodes)
+                {
+                    var shifted = new RectangleF(
+                        previewNode.Bounds.X + offset.X,
+                        previewNode.Bounds.Y + offset.Y,
+                        previewNode.Bounds.Width,
+                        previewNode.Bounds.Height);
+                    foreach (var zone in view.DragDropZones)
+                    {
+                        Assert.IsFalse(
+                            shifted.IntersectsWith(zone.Bounds),
+                            $"預覽節點 {previewNode.Node.Name} (ghost={previewNode.IsGhost}) 不應與 {zone.Slot} 虛線區塊重疊");
+                    }
+                }
+
+                var ghost05 = preview.Nodes.Single(n => n.IsGhost && ReferenceEquals(n.Node, Item("Item 05")));
+                Assert.IsTrue(ghost05.Bounds.Bottom + offset.Y < topZone.Bounds.Top, "預覽中的 Item 05 應完全閃開 Item 03 上緣虛線區塊");
+
+                // 放開後移到正確順序並恢復正常列距。
+                view.Up(dropPoint);
+                CollectionAssert.AreEqual(
+                    new[] { "Item 01", "Item 02", "Item 04", "Item 05", "Item 03" },
+                    root.Children.Select(node => node.Name).ToArray());
+
+                var item05After = ClientBounds(Item("Item 05"));
+                var item03After = ClientBounds(Item("Item 03"));
+                Assert.AreEqual(normalGap, item03After.Top - item05After.Bottom, 2f, "放開後應恢復原本的節點間距");
             }
         }
 
@@ -800,6 +1008,24 @@ namespace CascadeControlTests.Views.Diagram
             {
                 var b = Bounds(fullPathText);
                 return new Point(b.Left + (b.Width / 2), b.Top + (b.Height / 2));
+            }
+
+            public Point ChildZoneCenter(string fullPathText)
+            {
+                var b = Bounds(fullPathText);
+                return new Point(b.Right + 2 + (b.Height / 2), b.Top + (b.Height / 2));
+            }
+
+            public Point AboveZoneCenter(string fullPathText)
+            {
+                var b = Bounds(fullPathText);
+                return new Point(b.Left + (b.Width / 2), b.Top - 2 - ((b.Height * 3) / 8));
+            }
+
+            public Point BelowZoneCenter(string fullPathText)
+            {
+                var b = Bounds(fullPathText);
+                return new Point(b.Left + (b.Width / 2), b.Bottom + 2 + ((b.Height * 3) / 8));
             }
 
             // 兩個上下相鄰的葉節點右邊的空白處，高度在第一個上方一點。
