@@ -53,6 +53,82 @@ namespace CascadeControlTests.Views.Diagram
             }
         }
 
+        // 勾選狀態框內部（扣掉 2px 框線）的非白色像素數。
+        private static int InkInCheckBox(TreeImage image, MenuNode node)
+        {
+            var bounds = image.Nodes.Single(n => ReferenceEquals(n.Node, node)).Bounds;
+            var x = (int)System.Math.Round(bounds.Left + 5f) + 2;
+            var y = (int)System.Math.Round(bounds.Top + bounds.Height / 2f - 5.5f) + 2;
+            var count = 0;
+            for (var dy = 0; dy < 7; dy++)
+            {
+                for (var dx = 0; dx < 7; dx++)
+                {
+                    var pixel = ((Bitmap)image.Image).GetPixel(x + dx, y + dy);
+                    if (pixel.R < 200 || pixel.G < 200 || pixel.B < 200) count++;
+                }
+            }
+
+            return count;
+        }
+
+        [TestMethod]
+        public void CheckBox_ShowsEmptyDotOrTick_ByChildrenState()
+        {
+            var tree = new MenuTree();
+            tree.ExpandAndAddPaths("None", "a|b");
+            tree.ExpandAndAddPaths("Some", "a|b");
+            tree.ExpandAndAddPaths("All", "a|b");
+            var none = Find(tree, "None");
+            var some = Find(tree, "Some");
+            var all = Find(tree, "All");
+            var checkedNodes = new HashSet<MenuNode> { tree.Root, some, all, Find(tree, "Some", "a"), Find(tree, "All", "a"), Find(tree, "All", "b") };
+
+            using (var image = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont, node => checkedNodes.Contains(node)))
+            {
+                var empty = InkInCheckBox(image, none);
+                var dot = InkInCheckBox(image, some);
+                var tick = InkInCheckBox(image, all);
+                Assert.AreEqual(0, empty, "沒有子節點被勾：中空");
+                Assert.IsTrue(dot > 0, "部分勾：圓點");
+                Assert.IsTrue(tick > 0 && tick != dot, "全勾：勾");
+            }
+        }
+
+        [TestMethod]
+        public void CheckBox_NotDrawnWithoutChecks_LayoutUnchanged()
+        {
+            var tree = new MenuTree();
+            tree.ExpandAndAddPaths("A", "a1|a2");
+
+            using (var plain = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont))
+            using (var withChecks = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont, node => true))
+            {
+                var a = Find(tree, "A");
+                var plainBounds = plain.Nodes.Single(n => ReferenceEquals(n.Node, a)).Bounds;
+                var checkedBounds = withChecks.Nodes.Single(n => ReferenceEquals(n.Node, a)).Bounds;
+                Assert.AreEqual(checkedBounds.Width - plainBounds.Width, 5f + 13f + 6f - 8f, 0.01f, "只多出方塊佔的空間");
+            }
+        }
+
+        [TestMethod]
+        public void CheckBox_LeafColumnKeepsNamesAligned()
+        {
+            var tree = new MenuTree();
+            tree.ExpandAndAddPaths("A", "x|y");
+            tree.AddPath(new[] { "A", "x", "deep" });
+            var x = Find(tree, "A", "x");
+            var y = Find(tree, "A", "y");
+
+            using (var image = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont, node => true))
+            {
+                var xb = image.Nodes.Single(n => ReferenceEquals(n.Node, x)).Bounds;
+                var yb = image.Nodes.Single(n => ReferenceEquals(n.Node, y)).Bounds;
+                Assert.AreEqual(xb.Width, yb.Width, "同一欄寬度相同");
+                Assert.AreEqual(Color.White.ToArgb(), InkInCheckBox(image, y) == 0 ? Color.White.ToArgb() : 0, "葉節點方塊位置不畫方塊");
+            }
+        }
+
         private static bool HasRedPixel(Bitmap bitmap, RectangleF area)
         {
             var left = System.Math.Max(0, (int)System.Math.Floor(area.Left));
@@ -375,7 +451,7 @@ namespace CascadeControlTests.Views.Diagram
         private static TreeImageNode LayoutNodeOf(CascadeDiagramView imageView, MenuTree tree, MenuNode target)
         {
             var checkSet = (imageView.State as CascadeCheckableState)?.CheckSet;
-            var isChecked = checkSet == null ? (System.Func<MenuNode, bool>)null : checkSet.IsChecked;
+            var isChecked = checkSet == null || !imageView.ShowChecks ? (System.Func<MenuNode, bool>)null : checkSet.IsChecked;
             using (var layout = TreeDrawer.RenderImage(tree, imageView.Font, isChecked, imageView.UncheckedDisplay, imageView.SelectedNode as MenuNode, imageView.IsExpanded, imageView.ShowIndex))
             {
                 return layout.Nodes.Single(node => ReferenceEquals(node.Node, target));

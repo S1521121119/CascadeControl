@@ -562,7 +562,7 @@ standalone.SetTree(menu);
 | `SelectedNode` / `SelectedPath` / `SelectedPathText` / `IsLeafSelected` | 目前的選取（不含記憶軌跡） |
 | `TrySelectNode(node)` / `TrySelectPath(path)` / `StepBack()` / `StepForward()` | 選取節點或路徑，或沿記憶軌跡退回／進入一層 |
 | `PathSeparator` | 層級分隔字串（與共享同一份 `State` 的檢視同步） |
-| `UncheckedDisplay` | 沒勾的節點變淡或隱藏（`ShowChecks` 為 true 且 `State` 為 `CascadeCheckableState` 時有效） |
+| `UncheckedDisplay` | 沒勾的節點變淡或隱藏（`ShowChecks` 為 true 且 `State` 為 `CascadeCheckableState` 時有效）；此時有子節點的方塊左側畫狀態框：中空＝直屬子節點都沒勾、●＝部分勾、√＝子孫全勾，勾選的節點外框加粗 |
 | `ZoomFactor`／`ZoomPercent` | 畫圖的倍率（1 = 100%）；整張圖以該倍率重畫，文字與線條保持清晰。`ZoomPercent` 為倍率百分比（唯讀） |
 | `ZoomIn()`／`ZoomOut()`／`ResetZoom()`／`FitToWindow()` | 依級距（20%…500%）放大縮小、回到 100%、縮放到整張圖放進視窗。選單操作以可視區中心為錨點；`Ctrl`+滾輪或按住右鍵+滾輪以游標為錨點 |
 | `AllowFreePan` | 是否允許按住 Shift + 左鍵拖曳或右鍵拖曳自由平移畫布，預設 `true`；圖比視窗小或已捲到盡頭時也能把節點移到畫面中央（至少保留一小塊圖面在視窗內），拖曳中按 Esc 還原。設為 `false` 時只能用捲軸移動 |

@@ -24,8 +24,8 @@ namespace CascadeControl.Views.Diagram
     /// 底色依原樹的深度決定色系，同一欄由上往下，同一個父節點的子節點算一組，各組輪流用該色系的 A 色（較淺）與 B 色（較深），
     /// 相鄰兩組的葉節點才分得出來；
     /// 有底色的節點，外框是同色系的深色；
-    /// 有勾選資訊時，勾選的節點外框加粗、底色不變（全勾是實線，勾了但子孫沒有全勾是虛線），沒勾的依 <see cref="CascadeDiagramUncheckedDisplay"/> 變淡或不畫；
-    /// 選取的節點在原本的外框外圍另外畫一圈矩形紅框，原本的外框（實線或虛線）照畫、不被蓋住。連線一律黑色，只有通往沒勾節點的連線變淡。
+    /// 有勾選資訊時，勾選的節點外框加粗、底色不變（有子節點的方塊左側另外畫三態方塊：中空＝直屬子節點都沒勾、圓點＝部分勾、勾＝子孫全勾），沒勾的依 <see cref="CascadeDiagramUncheckedDisplay"/> 變淡或不畫；
+    /// 選取的節點在原本的外框外圍另外畫一圈矩形紅框，原本的外框照畫、不被蓋住。連線一律黑色，只有通往沒勾節點的連線變淡。
     /// </para>
     /// </remarks>
     public static class TreeDrawer
@@ -79,6 +79,15 @@ namespace CascadeControl.Views.Diagram
         private const int EXPANDER_PADDING = 2;
         private const float EXPANDER_GAP = 6f;
         private const float EXPANDER_RIGHT = 5f;
+
+        // 有子節點的方塊內左側的勾選狀態框：邊長（奇數，中心有像素）、框線寬、到方塊左緣的距離、與編號／名稱的距離、圓點直徑、勾的線寬。
+        private const int CHECK_BOX_SIZE = 13;
+
+        private const int CHECK_BOX_LINE = 1;
+        private const float CHECK_BOX_LEFT = 5f;
+        private const float CHECK_BOX_GAP = 6f;
+        private const float CHECK_DOT_SIZE = 5f;
+        private const float CHECK_TICK_WIDTH = 1.8f;
 
         /// <summary>
         /// 暫時佔位的空白方塊：畫在 <see cref="Parent"/> 底下原樹第 <see cref="Position"/> 個子節點的位置，圖上以 <see cref="Node"/> 代表它。
@@ -231,7 +240,7 @@ namespace CascadeControl.Views.Diagram
             // 有展開鈕時是否展開；收合的節點不畫子節點。
             public bool IsExpanded { get; set; } = true;
 
-            // 自己和原樹中的所有子孫都勾了。
+            // 自己和原樹中的所有子孫都勾了；勾選狀態框畫勾。
             public bool IsFullyChecked { get; set; }
 
             // 目前選取的節點，外框外圍另外畫一圈紅框。
@@ -247,6 +256,9 @@ namespace CascadeControl.Views.Diagram
 
             // 名稱的起點（圖上的 X 座標）；同一層都一樣。
             public float NameLeft { get; set; }
+
+            // 編號的起點（圖上的 X 座標）；同一層都一樣。
+            public float NumberLeft { get; set; }
         }
 
         /// <summary>
@@ -387,7 +399,7 @@ namespace CascadeControl.Views.Diagram
                 using (var scratch = new Bitmap(1, 1))
                 using (var g = Graphics.FromImage(scratch))
                 {
-                    size = Arrange(g, font, format, roots, nodes, preview);
+                    size = Arrange(g, font, format, roots, nodes, preview, showChecks);
                 }
 
                 var scale = Math.Min(zoom, Math.Min(MAX_BITMAP_SIDE / size.Width, MAX_BITMAP_SIDE / size.Height));
@@ -580,7 +592,7 @@ namespace CascadeControl.Views.Diagram
         /// </summary>
         /// <remarks>
         /// 在 <see cref="BuildNode"/> 算完 <see cref="LayoutNode.IsFullyChecked"/> 之後才拿掉，
-        /// 所以收合的節點照樣依原樹的子孫決定外框是實線或虛線。
+        /// 所以收合的節點照樣依原樹的子孫決定勾選狀態框畫中空、圓點或勾。
         /// </remarks>
         private static void Collapse(LayoutNode node, Func<MenuNode, bool> isExpanded)
         {
@@ -646,7 +658,7 @@ namespace CascadeControl.Views.Diagram
 
         #region 排版
 
-        private static SizeF Arrange(Graphics g, Font font, StringFormat format, List<LayoutNode> roots, List<LayoutNode> nodes, MovePreview preview)
+        private static SizeF Arrange(Graphics g, Font font, StringFormat format, List<LayoutNode> roots, List<LayoutNode> nodes, MovePreview preview, bool showChecks)
         {
             var lineHeight = (float)Math.Ceiling(font.GetHeight(g));
             var boxHeight = lineHeight + PADDING_Y * 2f;
@@ -660,6 +672,7 @@ namespace CascadeControl.Views.Diagram
             var numberWidths = new List<float>();
             var nameWidths = new List<float>();
             var hasExpanders = new List<bool>();
+            var hasCheckBoxes = new List<bool>();
             foreach (var node in nodes)
             {
                 while (numberWidths.Count <= node.Level)
@@ -667,9 +680,11 @@ namespace CascadeControl.Views.Diagram
                     numberWidths.Add(0f);
                     nameWidths.Add(0f);
                     hasExpanders.Add(false);
+                    hasCheckBoxes.Add(false);
                 }
 
                 hasExpanders[node.Level] |= HasExpander(node);
+                hasCheckBoxes[node.Level] |= showChecks && HasCheckBox(node);
 
                 numberWidths[node.Level] = Math.Max(numberWidths[node.Level], (float)Math.Ceiling(MeasureWidth(g, font, format, node.NumberText)));
                 // 佔位方塊沒有名稱，留 PLACEHOLDER_NAME_LINES 個行高的寬度給蓋在上面的編輯框輸入。
@@ -681,10 +696,12 @@ namespace CascadeControl.Views.Diagram
             var levelWidths = new float[levelCount];
             var levelLefts = new float[levelCount];
             var nameOffsets = new float[levelCount];
+            var numberOffsets = new float[levelCount];
             var x = MARGIN;
             for (var level = 0; level < levelCount; level++)
             {
-                nameOffsets[level] = PADDING_X + (numberWidths[level] > 0f ? numberWidths[level] + NUMBER_GAP : 0f);
+                numberOffsets[level] = hasCheckBoxes[level] ? CHECK_BOX_LEFT + CHECK_BOX_SIZE + CHECK_BOX_GAP : PADDING_X;
+                nameOffsets[level] = numberOffsets[level] + (numberWidths[level] > 0f ? numberWidths[level] + NUMBER_GAP : 0f);
                 var right = hasExpanders[level] ? EXPANDER_GAP + EXPANDER_SIZE + EXPANDER_RIGHT : PADDING_X;
                 levelWidths[level] = Math.Max(boxHeight, nameOffsets[level] + nameWidths[level] + right);
                 levelLefts[level] = x;
@@ -703,6 +720,7 @@ namespace CascadeControl.Views.Diagram
                 var top = MARGIN + node.CenterY * rowPitch;
                 node.Bounds = new RectangleF(levelLefts[node.Level], top, levelWidths[node.Level], boxHeight);
                 node.NameLeft = levelLefts[node.Level] + nameOffsets[node.Level];
+                node.NumberLeft = levelLefts[node.Level] + numberOffsets[node.Level];
                 node.CenterY = top + boxHeight / 2f;
             }
 
@@ -812,7 +830,7 @@ namespace CascadeControl.Views.Diagram
         /// </summary>
         /// <remarks>
         /// 有底色的節點，外框是同色系的深色（A、B 色各自調暗）；沒勾的節點一律白底、灰框、灰字，不分層也不分 A/B 色；
-        /// 勾選的節點底色與外框顏色不變，外框加粗，全勾是實線、勾了但子孫沒有全勾是虛線。
+        /// 勾選的節點底色與外框顏色不變，外框加粗；有勾選資訊時有子節點的方塊在最左邊畫勾選狀態框（中空、圓點、勾）。
         /// 有子節點的方塊在最右邊畫展開鈕（收合 [+]、展開 [-]）。
         /// 選取的節點照樣畫原本的外框，再往外留 <see cref="SELECTED_BORDER_GAP"/> 的空隙另外畫一圈矩形紅框，不蓋住原本的外框；
         /// 預覽移動時會被移走的節點：底色往白色調淡 <see cref="LEAVING_FADE"/>，外框與文字用灰色，外框是虛線，不畫選取框。
@@ -835,10 +853,6 @@ namespace CascadeControl.Views.Diagram
             {
                 back = Color.White;
                 border = fore = DIMMED;
-            }
-            else if (showChecks)
-            {
-                if (!node.IsFullyChecked) dashStyle = DashStyle.Dash;
             }
 
             if (node.IsLeaving)
@@ -871,7 +885,7 @@ namespace CascadeControl.Views.Diagram
 
                 if (node.NumberText.Length > 0)
                 {
-                    var numberLeft = bounds.Left + PADDING_X;
+                    var numberLeft = node.NumberLeft;
                     g.DrawString(node.NumberText, font, foreBrush, new RectangleF(numberLeft, bounds.Top, node.NameLeft - numberLeft, bounds.Height), format);
                 }
 
@@ -880,6 +894,7 @@ namespace CascadeControl.Views.Diagram
             }
 
             if (HasExpander(node)) DrawExpander(g, node, border);
+            if (showChecks && HasCheckBox(node)) DrawCheckBox(g, node, border);
             if (node.IsLeaving) DrawLeavingCross(g, bounds);
             if (drawSelectionFrame && node.IsSelected) DrawSelectionFrame(g, bounds, borderWidth);
         }
@@ -986,6 +1001,52 @@ namespace CascadeControl.Views.Diagram
                 g.DrawRectangle(pen, x, y, size, size);
                 g.DrawLine(pen, x + EXPANDER_PADDING, y + middle, x + size - EXPANDER_PADDING, y + middle);
                 if (!node.IsExpanded) g.DrawLine(pen, x + middle, y + EXPANDER_PADDING, x + middle, y + size - EXPANDER_PADDING);
+            }
+
+            g.SmoothingMode = smoothing;
+        }
+
+        // 勾選狀態框和展開鈕一樣依原樹決定；佔位方塊不畫。
+        private static bool HasCheckBox(LayoutNode node) => !node.IsPlaceholder && node.Source.Children.Count > 0;
+
+        /// <summary>
+        /// 在方塊內的最左邊畫勾選狀態框：子孫全勾畫勾，直屬子節點有勾但不是全勾畫圓點，否則中空；顏色同外框色（沒勾的節點是灰色）。
+        /// </summary>
+        private static void DrawCheckBox(Graphics g, LayoutNode node, Color color)
+        {
+            var x = (int)Math.Round(node.Bounds.Left + CHECK_BOX_LEFT);
+            var y = (int)Math.Round(node.CenterY - CHECK_BOX_SIZE / 2f);
+            var inner = CHECK_BOX_SIZE - CHECK_BOX_LINE * 2;
+
+            var smoothing = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.None;
+            using (var brush = new SolidBrush(color))
+            {
+                g.FillRectangle(brush, x, y, CHECK_BOX_SIZE, CHECK_BOX_SIZE);
+                g.FillRectangle(Brushes.White, x + CHECK_BOX_LINE, y + CHECK_BOX_LINE, inner, inner);
+            }
+
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var cx = x + CHECK_BOX_SIZE / 2f;
+            var cy = y + CHECK_BOX_SIZE / 2f;
+            if (node.IsFullyChecked)
+            {
+                using (var pen = new Pen(color, CHECK_TICK_WIDTH) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    g.DrawLines(pen, new[]
+                    {
+                        new PointF(x + 3f, cy + 0.2f),
+                        new PointF(cx - 0.8f, y + CHECK_BOX_SIZE - 3.6f),
+                        new PointF(x + CHECK_BOX_SIZE - 3f, y + 3.2f),
+                    });
+                }
+            }
+            else if (node.CheckedChildCount > 0)
+            {
+                using (var brush = new SolidBrush(color))
+                {
+                    g.FillEllipse(brush, cx - CHECK_DOT_SIZE / 2f , cy - CHECK_DOT_SIZE / 2f, CHECK_DOT_SIZE, CHECK_DOT_SIZE);
+                }
             }
 
             g.SmoothingMode = smoothing;
