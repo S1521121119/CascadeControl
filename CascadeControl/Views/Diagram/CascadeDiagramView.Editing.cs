@@ -427,7 +427,7 @@ namespace CascadeControl.Views.Diagram
         }
 
         // 群組的預設名稱。
-        private const string DEFAULT_GROUP_NAME = "新群組";
+        private const string DEFAULT_GROUP_NAME = "New Group";
 
         private bool BeginGroup(IReadOnlyList<MenuNode> targets)
         {

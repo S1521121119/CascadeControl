@@ -54,8 +54,8 @@ namespace CascadeControlTests.Views.Diagram
 
                 Assert.IsTrue(f.Key(Keys.Control | Keys.G));
                 Assert.IsTrue(f.View.IsEditing);
-                Assert.AreEqual("新群組", f.EditBox().Text);
-                f.AssertShape("A", "A > A1", "A > A2", "新群組", "新群組 > B", "C");
+                Assert.AreEqual("New Group", f.EditBox().Text);
+                f.AssertShape("A", "A > A1", "A > A2", "New Group", "New Group > B", "C");
 
                 f.EditBox().Text = "N";
                 f.View.EndEdit(commit: true);
