@@ -94,7 +94,7 @@ namespace MindMap
             var filePath = _filePath;
             if (saveAs || filePath == null)
             {
-                using (var dialog = new SaveFileDialog { Filter = FILE_FILTER, FileName = Path.GetFileName(filePath ?? "MindMap.csv") })
+                using (var dialog = new SaveFileDialog { Filter = FILE_FILTER, FileName = Path.GetFileName(filePath ?? $"MindMap_{DateTime.Now:yyyy-MM-dd HH.mm.ss}.csv") })
                 {
                     if (dialog.ShowDialog(this) != DialogResult.OK) return false;
                     filePath = dialog.FileName;
