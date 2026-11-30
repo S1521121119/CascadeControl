@@ -195,6 +195,9 @@ namespace CascadeControl.Views.Diagram
                     return true;
             }
 
+            // Shift+Enter／Shift+←→ 是插入與展開收合。
+            if (keyData == (Keys.Shift | Keys.Enter) || keyData == (Keys.Shift | Keys.Left) || keyData == (Keys.Shift | Keys.Right)) return true;
+
             // Shift／Ctrl 加 ↑↓ Home End 是鍵盤多選，不讓表單拿去切換焦點。
             if (IsSiblingNavigationKey(keyData & ~(Keys.Shift | Keys.Control))) return true;
 
@@ -203,7 +206,7 @@ namespace CascadeControl.Views.Diagram
 
         /// <summary>
         /// ↑↓ 在圖上看得到的同一層節點之間移動（可以跨父節點）；← 退回上一層、→ 進入下一層（記憶與 <see cref="State"/> 共用）；
-        /// 空白鍵展開或收合選取的節點，<see cref="ShowChecks"/> 為 true 時葉節點改為切換勾選；* 展開選取節點與其全部子孫；摺疊選取節點與其全部子孫/ <see cref="ShowIndex"/> 為 true 時，數字鍵在同層兄弟之間依編號跳轉；
+        /// 空白鍵只切換勾選（<see cref="ShowChecks"/> 為 true 時，有子節點的節點連同子孫：部分勾選／沒勾 → 全勾 → 全不勾）；Shift+→ 展開、Shift+← 收合（已收合或葉節點時退回父節點並收合）；Enter 在後面插入兄弟（唯讀時觸發 NodeActivated），Shift+Enter 在前面插入；* 展開選取節點與其全部子孫；摺疊選取節點與其全部子孫/ <see cref="ShowIndex"/> 為 true 時，數字鍵在同層兄弟之間依編號跳轉；
         /// 取消選取後（Esc 或點空白處）方向鍵先選回最後選取的節點，不另外移動。
         /// ↑↓←→、Home、End 取消多選；Shift／Ctrl／Ctrl+Shift 加 ↑↓ Home End 是鍵盤多選，範圍限選取節點的兄弟（見 <see cref="MultiSelectedNodes"/>）；Ctrl+Space 切換選取節點的多選狀態。
         /// Enter 在選取的節點上觸發 <see cref="NodeActivated"/>。改的是 <see cref="State"/> 的選取，所以共享狀態的檢視一起動。
@@ -222,6 +225,15 @@ namespace CascadeControl.Views.Diagram
             {
                 ResetDigitJump();
                 HandleModifiedNavigation(e.KeyCode, e.Control, e.Shift);
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                EnsureVisible(SelectedMenuNode);
+                return;
+            }
+
+            if (!e.Handled && e.Modifiers == Keys.Shift && TryHandleShiftKey(e.KeyCode))
+            {
+                ResetDigitJump();
                 e.Handled = true;
                 e.SuppressKeyPress = true;
                 EnsureVisible(SelectedMenuNode);
@@ -268,7 +280,7 @@ namespace CascadeControl.Views.Diagram
                     if (TryGetSiblingTarget(e.KeyCode, out var edge)) ApplyKeyboardGesture(edge, SelectionGesture.Plain);
                     break;
                 case Keys.Space: ResetDigitJump(); ToggleSelected(); break;
-                case Keys.Enter: ResetDigitJump(); ActivateSelected(); break;
+                case Keys.Enter: ResetDigitJump(); if (!CanEdit || !BeginInsert(before: false)) ActivateSelected(); break;
                 default: return;
             }
 
@@ -525,6 +537,40 @@ namespace CascadeControl.Views.Diagram
             if (firstDrawn != null) _state.TrySelectNode(firstDrawn);
         }
 
+        // Shift+Enter 在前面插入兄弟；Shift+→ 展開選取的節點；Shift+← 收合選取的節點，已經收合或是葉節點時退回父節點並收合它。
+        private bool TryHandleShiftKey(Keys key)
+        {
+            var node = SelectedMenuNode;
+            switch (key)
+            {
+                case Keys.Enter:
+                    if (CanEdit) BeginInsert(before: true);
+                    return true;
+
+                case Keys.Right:
+                    if (node != null && node.Children.Count > 0 && FindImageNode(node) != null) SetExpanded(node, true);
+                    return true;
+
+                case Keys.Left:
+                    if (node == null) return true;
+
+                    if (node.Children.Count > 0 && IsExpanded(node))
+                    {
+                        SetExpanded(node, false);
+                    }
+                    else if (node.Parent != null && node.Parent.Parent != null)
+                    {
+                        _state.TrySelectNode(node.Parent);
+                        SetExpanded(node.Parent, false);
+                    }
+
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
+
         // 和雙擊一樣只針對畫在圖上的節點；選取被收合藏起來或沒有選取時不觸發。
         private void ActivateSelected()
         {
@@ -532,38 +578,22 @@ namespace CascadeControl.Views.Diagram
             if (FindImageNode(node) != null) OnNodeActivated(new CascadeNodeEventArgs(node.FullPath, null, PathSeparator));
         }
 
-        // 有子節點的目標切換展開收合；ShowChecks 開啟時，葉節點的目標切換勾選。
-        // 多選時兩種各以第一個目標為準，全部設成相反的狀態；勾選合成一個復原步驟。
+        // Space 只切換勾選（沒有勾選框時不動作）。多選時以第一個目標為準，全部設成相反的狀態，合成一個復原步驟。
+        // 有子節點的目標連同子孫一起切換：部分勾選或沒勾 → 全勾 → 全不勾。
         private void ToggleSelected()
-        {
-            var targets = ExpansionTargets(SelectedMenuNode).Where(node => node != null).ToList();
-            ToggleExpansion(targets.Where(node => node.Children.Count > 0).ToList());
-            ToggleLeafChecks(targets.Where(node => node.Children.Count == 0).ToList());
-        }
-
-        private void ToggleExpansion(IReadOnlyList<MenuNode> targets)
-        {
-            if (targets.Count == 0) return;
-
-            var expanded = !IsExpanded(targets[0]);
-            foreach (var node in targets) _expandOverrides[node] = expanded;
-            Redraw();
-        }
-
-        private void ToggleLeafChecks(IReadOnlyList<MenuNode> leaves)
         {
             var checkSet = DisplayedCheckSet;
             if (checkSet == null) return;
 
-            var targets = leaves.Where(checkSet.Contains).ToList();
+            var targets = ExpansionTargets(SelectedMenuNode).Where(node => node != null && checkSet.Contains(node)).ToList();
             if (targets.Count == 0) return;
 
-            var check = !checkSet.IsChecked(targets[0]);
+            var check = !checkSet.IsFullyChecked(targets[0]);
             using (checkSet.History.BeginGroup())
             {
                 foreach (var node in targets)
                 {
-                    if (check) checkSet.Check(node);
+                    if (check) checkSet.CheckSubtree(node);
                     else checkSet.Uncheck(node);
                 }
             }

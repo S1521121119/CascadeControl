@@ -1062,19 +1062,10 @@ namespace CascadeControlTests.Views.Diagram
                 f.CtrlClick("B");
                 f.AssertMarks("A", "B");
 
-                f.View.PressKey(Keys.Space);
-                Assert.IsTrue(f.View.IsExpanded(f.Node("A")));
-                Assert.IsTrue(f.View.IsExpanded(f.Node("B")));
-                Assert.IsFalse(f.View.IsExpanded(f.Node("C")), "沒多選的節點不受影響");
-
-                f.View.PressKey(Keys.Space);
-                Assert.IsFalse(f.View.IsExpanded(f.Node("A")));
-                Assert.IsFalse(f.View.IsExpanded(f.Node("B")));
-
                 f.View.PressKey(Keys.Multiply);
                 Assert.IsTrue(f.View.IsExpanded(f.Node("A")));
                 Assert.IsTrue(f.View.IsExpanded(f.Node("B")));
-                Assert.IsFalse(f.View.IsExpanded(f.Node("C")));
+                Assert.IsFalse(f.View.IsExpanded(f.Node("C")), "沒多選的節點不受影響");
 
                 f.View.PressKey(Keys.Divide);
                 Assert.IsFalse(f.View.IsExpanded(f.Node("A")));

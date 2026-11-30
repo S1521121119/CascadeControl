@@ -594,7 +594,7 @@ namespace CascadeControlTests.Views.Diagram
                 Assert.AreSame(Find(tree, "System"), imageView.SelectedNode);
                 Assert.IsFalse(imageView.IsLeafSelected);
 
-                imageView.Press(Keys.Space);
+                imageView.Press(Keys.Shift | Keys.Right);
                 imageView.Press(Keys.Right);
                 var reboot = Find(tree, "System", "Reboot");
                 Assert.AreSame(reboot, imageView.SelectedNode);
@@ -615,7 +615,7 @@ namespace CascadeControlTests.Views.Diagram
         }
 
         [TestMethod]
-        public void Space_WithShowChecks_TogglesExpansionOnInnerNodeAndCheckOnLeaf()
+        public void Space_WithShowChecks_TogglesCheckOnLeaf()
         {
             var tree = TestTrees.Template();
             using (var imageView = new ProbeImageView { ShowChecks = true })
@@ -627,7 +627,7 @@ namespace CascadeControlTests.Views.Diagram
 
                 imageView.Press(Keys.Down);
                 Assert.AreSame(system, imageView.SelectedNode);
-                imageView.Press(Keys.Space);
+                imageView.Press(Keys.Shift | Keys.Right);
                 Assert.IsTrue(imageView.IsExpanded(system));
                 Assert.IsFalse(checkSet.IsChecked(system));
 
@@ -643,6 +643,54 @@ namespace CascadeControlTests.Views.Diagram
                 imageView.ShowChecks = false;
                 imageView.Press(Keys.Space);
                 Assert.IsFalse(checkSet.IsChecked(reboot));
+            }
+        }
+
+        [TestMethod]
+        public void Space_OnParentWithChecks_CyclesPartialToFullToNone()
+        {
+            var tree = TestTrees.Template();
+            using (var imageView = new ProbeImageView { ShowChecks = true })
+            {
+                imageView.SetTree(tree);
+                var checkSet = ((CascadeCheckableState)imageView.State).CheckSet;
+                var system = Find(tree, "System");
+                var reboot = Find(tree, "System", "Reboot");
+
+                imageView.Press(Keys.Down);
+                checkSet.Check(reboot);
+                Assert.IsFalse(checkSet.IsFullyChecked(system));
+
+                imageView.Press(Keys.Space);
+                Assert.IsTrue(checkSet.IsFullyChecked(system));
+
+                imageView.Press(Keys.Space);
+                Assert.IsFalse(checkSet.IsChecked(system));
+                Assert.IsFalse(checkSet.IsChecked(reboot));
+
+                imageView.Press(Keys.Space);
+                Assert.IsTrue(checkSet.IsFullyChecked(system));
+            }
+        }
+
+        [TestMethod]
+        public void ShiftLeft_OnChild_CollapsesAndSelectsParent()
+        {
+            var tree = TestTrees.Template();
+            using (var imageView = new ProbeImageView())
+            {
+                imageView.SetTree(tree);
+                var system = Find(tree, "System");
+                var reboot = Find(tree, "System", "Reboot");
+
+                imageView.Press(Keys.Down);
+                imageView.Press(Keys.Shift | Keys.Right);
+                imageView.Press(Keys.Right);
+                Assert.AreSame(reboot, imageView.SelectedNode);
+
+                imageView.Press(Keys.Shift | Keys.Left);
+                Assert.AreSame(system, imageView.SelectedNode);
+                Assert.IsFalse(imageView.IsExpanded(system));
             }
         }
 
@@ -1019,7 +1067,7 @@ namespace CascadeControlTests.Views.Diagram
                 Assert.IsFalse(imageView.IsExpanded(motor), "→ 不會自動展開");
                 Assert.AreSame(motor, view.SelectedNode, "[+] 的節點按 → 進不去");
 
-                imageView.Press(Keys.Space);
+                imageView.Press(Keys.Shift | Keys.Right);
                 imageView.Press(Keys.Right);
                 Assert.AreSame(Find(tree, "Motor", "Axis X"), view.SelectedNode, "展開後才進得去");
             }
@@ -1077,7 +1125,7 @@ namespace CascadeControlTests.Views.Diagram
         }
 
         [TestMethod]
-        public void Space_TogglesSelectedNode()
+        public void ShiftRightAndShiftLeft_ExpandAndCollapseSelectedNode()
         {
             var tree = TestTrees.Template();
             using (var view = new CascadeColumnsView())
@@ -1087,10 +1135,10 @@ namespace CascadeControlTests.Views.Diagram
                 var system = Find(tree, "System");
                 view.TrySelectNode(system);
 
-                imageView.Press(Keys.Space);
+                imageView.Press(Keys.Shift | Keys.Right);
                 Assert.IsTrue(imageView.IsExpanded(system));
 
-                imageView.Press(Keys.Space);
+                imageView.Press(Keys.Shift | Keys.Left);
                 Assert.IsFalse(imageView.IsExpanded(system));
             }
         }
