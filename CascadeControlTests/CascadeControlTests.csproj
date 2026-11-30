@@ -64,6 +64,7 @@
     <Compile Include="Views\Diagram\CascadeDiagramViewFreePanTests.cs" />
     <Compile Include="Views\Diagram\CascadeDiagramViewPanTests.cs" />
     <Compile Include="Views\Diagram\TreeDrawerTests.cs" />
+    <Compile Include="Trees\MenuCheckMarksTests.cs" />
     <Compile Include="Trees\MenuCheckSetTests.cs" />
     <Compile Include="Trees\MenuHistoryTests.cs" />
     <Compile Include="Trees\MenuNodeTests.cs" />

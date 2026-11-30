@@ -123,6 +123,7 @@
     <Compile Include="Common\ICascadeNode.cs" />
     <Compile Include="Common\CellExpansion.cs" />
     <Compile Include="Trees\MenuCheckChangedEventArgs.cs" />
+    <Compile Include="Trees\MenuCheckMarks.cs" />
     <Compile Include="Trees\MenuCheckSet.cs" />
     <Compile Include="Trees\MenuHistory.cs" />
     <Compile Include="Trees\MenuNode.cs" />

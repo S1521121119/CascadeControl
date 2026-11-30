@@ -55,7 +55,17 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="DocumentMode.cs" />
     <Compile Include="MindMapDiagramView.cs" />
+    <Compile Include="Dialogs\ModeSelection.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Dialogs\ModeSelection.Designer.cs">
+      <DependentUpon>ModeSelection.cs</DependentUpon>
+    </Compile>
+    <EmbeddedResource Include="Dialogs\ModeSelection.resx">
+      <DependentUpon>ModeSelection.cs</DependentUpon>
+    </EmbeddedResource>
     <Compile Include="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>

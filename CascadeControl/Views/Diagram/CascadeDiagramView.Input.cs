@@ -324,7 +324,7 @@ namespace CascadeControl.Views.Diagram
         /// </summary>
         /// <remarks>
         /// Esc 取消多選與選取的節點（取消選取記進復原歷史，Ctrl+Z 選回）；都沒有時不攔。Ctrl+Space 切換選取節點的多選狀態；Ctrl+A 不攔（屬於 <see cref="Columns.CascadeColumnsView"/>）。
-        /// Ctrl+加號／Ctrl+減號（主鍵盤與數字鍵盤）放大與縮小。
+        /// Ctrl+加號／Ctrl+減號（主鍵盤與數字鍵盤）放大與縮小；Shift+Alt+I 切換顯示編號，Shift+Alt+N 切換顯示子節點數量。
         /// 不攔的按鍵照常交給表單（例如選單快捷鍵、Esc 的 CancelButton）。
         /// </remarks>
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -372,6 +372,14 @@ namespace CascadeControl.Views.Diagram
                 case Keys.Control | Keys.NumPad0:
                 case Keys.Control | Keys.D0:
                     ResetZoom();
+                    return true;
+
+                case Keys.Shift | Keys.Alt | Keys.I:
+                    ShowIndex = !_showIndex;
+                    return true;
+
+                case Keys.Shift | Keys.Alt | Keys.N:
+                    ShowChildCount = !_showChildCount;
                     return true;
             }
 

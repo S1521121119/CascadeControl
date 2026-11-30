@@ -56,6 +56,11 @@
             this.mnuViewZoomOut = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuViewResetZoom = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuFitToWindow = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuViewShowUnchecked = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuTools = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuToolsConvert = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuToolsConvertToNote = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuToolsConvertToTask = new System.Windows.Forms.ToolStripMenuItem();
             this.ssStatus = new System.Windows.Forms.StatusStrip();
             this.lblTreeInfo = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblZoom = new System.Windows.Forms.ToolStripStatusLabel();
@@ -71,7 +76,8 @@
             this.msMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.mnuFile,
             this.mnuEdit,
-            this.mnuView});
+            this.mnuView,
+            this.mnuTools});
             this.msMenu.Location = new System.Drawing.Point(0, 0);
             this.msMenu.Name = "msMenu";
             this.msMenu.Padding = new System.Windows.Forms.Padding(6, 2, 0, 2);
@@ -233,6 +239,7 @@
             this.mnuView.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.mnuViewShowIndex,
             this.mnuViewShowChildCount,
+            this.mnuViewShowUnchecked,
             this.mnuViewSep1,
             this.mnuViewZoomIn,
             this.mnuViewZoomOut,
@@ -246,6 +253,8 @@
             // mnuViewShowIndex
             // 
             this.mnuViewShowIndex.Name = "mnuViewShowIndex";
+            this.mnuViewShowIndex.ShortcutKeys = ((System.Windows.Forms.Keys)(((System.Windows.Forms.Keys.Shift | System.Windows.Forms.Keys.Alt) 
+            | System.Windows.Forms.Keys.I)));
             this.mnuViewShowIndex.Size = new System.Drawing.Size(353, 34);
             this.mnuViewShowIndex.Text = "&Show Index";
             this.mnuViewShowIndex.Click += new System.EventHandler(this.MnuViewShowIndex_Click);
@@ -253,9 +262,19 @@
             // mnuViewShowChildCount
             // 
             this.mnuViewShowChildCount.Name = "mnuViewShowChildCount";
+            this.mnuViewShowChildCount.ShortcutKeys = ((System.Windows.Forms.Keys)(((System.Windows.Forms.Keys.Shift | System.Windows.Forms.Keys.Alt) 
+            | System.Windows.Forms.Keys.N)));
             this.mnuViewShowChildCount.Size = new System.Drawing.Size(353, 34);
             this.mnuViewShowChildCount.Text = "Show &Child Count";
             this.mnuViewShowChildCount.Click += new System.EventHandler(this.MnuViewShowChildCount_Click);
+            // 
+            // mnuViewShowUnchecked
+            // 
+            this.mnuViewShowUnchecked.Name = "mnuViewShowUnchecked";
+            this.mnuViewShowUnchecked.ShortcutKeys = System.Windows.Forms.Keys.F4;
+            this.mnuViewShowUnchecked.Size = new System.Drawing.Size(353, 34);
+            this.mnuViewShowUnchecked.Text = "Show &Unchecked";
+            this.mnuViewShowUnchecked.Click += new System.EventHandler(this.MnuViewShowUnchecked_Click);
             // 
             // mnuViewSep1
             // 
@@ -298,6 +317,38 @@
             this.mnuFitToWindow.Size = new System.Drawing.Size(353, 34);
             this.mnuFitToWindow.Text = "&Fit To Window";
             this.mnuFitToWindow.Click += new System.EventHandler(this.MnuFitToWindow_Click);
+            // 
+            // mnuTools
+            // 
+            this.mnuTools.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.mnuToolsConvert});
+            this.mnuTools.Name = "mnuTools";
+            this.mnuTools.Size = new System.Drawing.Size(69, 28);
+            this.mnuTools.Text = "&Tools";
+            this.mnuTools.DropDownOpening += new System.EventHandler(this.MnuTools_DropDownOpening);
+            // 
+            // mnuToolsConvert
+            // 
+            this.mnuToolsConvert.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.mnuToolsConvertToNote,
+            this.mnuToolsConvertToTask});
+            this.mnuToolsConvert.Name = "mnuToolsConvert";
+            this.mnuToolsConvert.Size = new System.Drawing.Size(180, 34);
+            this.mnuToolsConvert.Text = "&Convert";
+            // 
+            // mnuToolsConvertToNote
+            // 
+            this.mnuToolsConvertToNote.Name = "mnuToolsConvertToNote";
+            this.mnuToolsConvertToNote.Size = new System.Drawing.Size(180, 34);
+            this.mnuToolsConvertToNote.Text = "To &Note";
+            this.mnuToolsConvertToNote.Click += new System.EventHandler(this.MnuToolsConvertToNote_Click);
+            // 
+            // mnuToolsConvertToTask
+            // 
+            this.mnuToolsConvertToTask.Name = "mnuToolsConvertToTask";
+            this.mnuToolsConvertToTask.Size = new System.Drawing.Size(180, 34);
+            this.mnuToolsConvertToTask.Text = "To &Task";
+            this.mnuToolsConvertToTask.Click += new System.EventHandler(this.MnuToolsConvertToTask_Click);
             // 
             // ssStatus
             // 
@@ -395,5 +446,10 @@
         private System.Windows.Forms.ToolStripStatusLabel lblZoom;
         private MindMap.MindMapDiagramView diagramView1;
         private System.Windows.Forms.ToolStripMenuItem mnuFitToWindow;
+        private System.Windows.Forms.ToolStripMenuItem mnuViewShowUnchecked;
+        private System.Windows.Forms.ToolStripMenuItem mnuTools;
+        private System.Windows.Forms.ToolStripMenuItem mnuToolsConvert;
+        private System.Windows.Forms.ToolStripMenuItem mnuToolsConvertToNote;
+        private System.Windows.Forms.ToolStripMenuItem mnuToolsConvertToTask;
     }
 }

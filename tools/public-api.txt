@@ -186,6 +186,13 @@ CascadeControl.Trees.MenuCheckChangedEventArgs :: public property CascadeControl
 CascadeControl.Trees.MenuCheckChangedEventArgs :: public property System.Collections.Generic.IReadOnlyList<CascadeControl.Trees.MenuNode> Added { get; }
 CascadeControl.Trees.MenuCheckChangedEventArgs :: public property System.Collections.Generic.IReadOnlyList<CascadeControl.Trees.MenuNode> Removed { get; }
 CascadeControl.Trees.MenuCheckChangedEventArgs :: type public class : System.EventArgs
+CascadeControl.Trees.MenuCheckMarks :: public const field System.String CHECKED_MARK = "[x]"
+CascadeControl.Trees.MenuCheckMarks :: public const field System.String PARTIAL_MARK = "[.]"
+CascadeControl.Trees.MenuCheckMarks :: public const field System.String UNCHECKED_MARK = "[ ]"
+CascadeControl.Trees.MenuCheckMarks :: public static method CascadeControl.Trees.MenuTree AddMarks(CascadeControl.Trees.MenuCheckSet checks)
+CascadeControl.Trees.MenuCheckMarks :: public static method System.Boolean TryParseName(System.String name, out System.String text, out System.Boolean isChecked)
+CascadeControl.Trees.MenuCheckMarks :: public static method System.Boolean TryRemoveMarks(CascadeControl.Trees.MenuTree marked, out CascadeControl.Trees.MenuTree tree, out CascadeControl.Trees.MenuCheckSet checks)
+CascadeControl.Trees.MenuCheckMarks :: type public static class
 CascadeControl.Trees.MenuCheckSet :: public ctor(CascadeControl.Trees.MenuTree tree)
 CascadeControl.Trees.MenuCheckSet :: public event System.EventHandler<CascadeControl.Trees.MenuCheckChangedEventArgs> Changed
 CascadeControl.Trees.MenuCheckSet :: public method CascadeControl.Trees.MenuTree ToTree()

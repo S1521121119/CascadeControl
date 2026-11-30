@@ -1,6 +1,8 @@
 ﻿using CascadeControl.State;
 using CascadeControl.Trees;
 using CascadeControl.Trees.Csv;
+using CascadeControl.Views.Diagram;
+using MindMap.Dialogs;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +13,8 @@ namespace MindMap
 {
     public partial class MainForm : Form
     {
-        private const string ROOT_NAME = "Root";
+        private const string NOTE_ROOT_NAME = "Note";
+        private const string TASK_ROOT_NAME = "Task";
         private const string ITEM_01_NAME = "Item 01";
         private const string ITEM_02_NAME = "Item 02";
         private const string ITEM_03_NAME = "Item 03";
@@ -24,6 +27,8 @@ namespace MindMap
 
         private bool _dirty;
 
+        private DocumentMode _mode = DocumentMode.Note;
+
         public MainForm() : this(null)
         {
         }
@@ -34,13 +39,15 @@ namespace MindMap
             InitializeComponent();
             Icon = Properties.Resources.MindMap;
             diagramView1.State.TreeEdited += State_TreeEdited;
+            CheckState.CheckedChanged += CheckState_CheckedChanged;
             diagramView1.DrawSettingsChanged += (sender, e) => UpdateZoomStatus();
             EnableFileDrop(this);
 
             if (!string.IsNullOrEmpty(startupPath) && File.Exists(startupPath)) OpenFile(startupPath);
-            else NewDocument();
+            else NewDocument(DocumentMode.Note);
 
             UpdateZoomStatus();
+            UpdateVisibleStatus();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -51,17 +58,21 @@ namespace MindMap
 
         #region 文件
 
-        private void NewDocument()
+        private CascadeCheckableState CheckState => (CascadeCheckableState)diagramView1.State;
+
+        private void NewDocument(DocumentMode mode)
         {
             var tree = new MenuTree();
-            var rootNode = tree.AddPath(ROOT_NAME);
+            var root = mode == DocumentMode.Note ? NOTE_ROOT_NAME : TASK_ROOT_NAME;
+            var rootNode = tree.AddPath(root);
             rootNode.GetOrAddChild(ITEM_01_NAME);
             rootNode.GetOrAddChild(ITEM_02_NAME);
-            var subNode = tree.AddPath(ROOT_NAME, ITEM_03_NAME);
+            var subNode = tree.AddPath(root, ITEM_03_NAME);
             subNode.GetOrAddChild(ITEM_03_01_NAME);
             subNode.GetOrAddChild(ITEM_03_02_NAME);
 
-            LoadTree(tree, null);
+            LoadTree(tree, null, mode, null);
+            if (mode == DocumentMode.Task) diagramView1.UncheckedDisplay = CascadeDiagramUncheckedDisplay.Dimmed;
 
             diagramView1.SetExpanded(rootNode, true);
             diagramView1.SetExpanded(subNode, true);
@@ -74,16 +85,32 @@ namespace MindMap
             if (warnings.Count > 0)
                 MessageBox.Show(this, string.Join(Environment.NewLine, warnings), "Open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
-            LoadTree(tree, filePath);
+            // 每個節點都有勾選標記才是 Task Mode；否則是 Note Mode，名稱原樣保留。
+            if (MenuCheckMarks.TryRemoveMarks(tree, out var plainTree, out var checks)) LoadTree(plainTree, filePath, DocumentMode.Task, checks);
+            else LoadTree(tree, filePath, DocumentMode.Note, null);
         }
 
-        private void LoadTree(MenuTree tree, string filePath)
+        private void LoadTree(MenuTree tree, string filePath, DocumentMode mode, MenuCheckSet checks)
         {
             diagramView1.SetTree(tree);
+            if (checks != null) CheckState.CheckSet = checks;
+            ApplyMode(mode);
             _filePath = filePath;
             _dirty = false;
             UpdateTitle();
             UpdateTreeStatus();
+        }
+
+        private void ApplyMode(DocumentMode mode)
+        {
+            _mode = mode;
+            var isTask = mode == DocumentMode.Task;
+
+            diagramView1.ShowChecks = isTask;
+
+            // MindMapDiagramView.FindMenuItem 只看 Enabled，所以 Note Mode 也要停用，否則 F4 還是會作用。
+            mnuViewShowUnchecked.Visible = isTask;
+            mnuViewShowUnchecked.Enabled = isTask;
         }
 
         /// <returns>有存檔時為 true；使用者取消另存對話框或寫檔失敗時為 false。</returns>
@@ -94,7 +121,7 @@ namespace MindMap
             var filePath = _filePath;
             if (saveAs || filePath == null)
             {
-                using (var dialog = new SaveFileDialog { Filter = FILE_FILTER, FileName = Path.GetFileName(filePath ?? $"MindMap_{DateTime.Now:yyyy-MM-dd HH.mm.ss}.csv") })
+                using (var dialog = new SaveFileDialog { Filter = FILE_FILTER, FileName = Path.GetFileName(filePath ?? $"MindMap_{DateTime.Now:yyyy-MM-dd_HHmmss}.csv") })
                 {
                     if (dialog.ShowDialog(this) != DialogResult.OK) return false;
                     filePath = dialog.FileName;
@@ -103,7 +130,8 @@ namespace MindMap
 
             try
             {
-                MenuTreeCsvFile.Save(diagramView1.Tree, filePath);
+                var tree = _mode == DocumentMode.Task ? MenuCheckMarks.AddMarks(CheckState.CheckSet) : diagramView1.Tree;
+                MenuTreeCsvFile.Save(tree, filePath);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
@@ -145,6 +173,15 @@ namespace MindMap
             _dirty = true;
             UpdateTitle();
             UpdateTreeStatus();
+        }
+
+        // 勾選改變不會觸發 TreeEdited，所以另外接。
+        private void CheckState_CheckedChanged(object sender, MenuCheckChangedEventArgs e)
+        {
+            if (_mode != DocumentMode.Task) return;
+
+            _dirty = true;
+            UpdateTitle();
         }
 
         #endregion 文件
@@ -218,6 +255,12 @@ namespace MindMap
         {
             lblZoom.Text = $"{diagramView1.ZoomPercent}%";
         }
+        private void UpdateVisibleStatus()
+        {
+            diagramView1.ShowChildCount = true;
+
+        }
+
 
         #endregion 狀態列
 
@@ -225,7 +268,12 @@ namespace MindMap
 
         private void MnuFileNew_Click(object sender, EventArgs e)
         {
-            if (ConfirmDiscardChanges()) NewDocument();
+            if (!ConfirmDiscardChanges()) return;
+
+            using (var dialog = new ModeSelectionModal())
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK) NewDocument(dialog.SelectedMode);
+            }
         }
 
         private void MnuFileOpen_Click(object sender, EventArgs e)
@@ -285,6 +333,7 @@ namespace MindMap
         {
             mnuViewShowIndex.Checked = diagramView1.ShowIndex;
             mnuViewShowChildCount.Checked = diagramView1.ShowChildCount;
+            mnuViewShowUnchecked.Checked = diagramView1.UncheckedDisplay == CascadeDiagramUncheckedDisplay.Dimmed;
         }
 
         private void MnuViewZoomIn_Click(object sender, EventArgs e) => diagramView1.ZoomIn();
@@ -299,6 +348,45 @@ namespace MindMap
 
         private void MnuViewShowChildCount_Click(object sender, EventArgs e) => diagramView1.ShowChildCount = !diagramView1.ShowChildCount;
 
+        private void MnuViewShowUnchecked_Click(object sender, EventArgs e)
+        {
+            diagramView1.UncheckedDisplay = diagramView1.UncheckedDisplay == CascadeDiagramUncheckedDisplay.Dimmed
+                ? CascadeDiagramUncheckedDisplay.Hidden
+                : CascadeDiagramUncheckedDisplay.Dimmed;
+        }
+
         #endregion 功能表：View
+
+        #region 功能表：Tools
+
+        private void MnuTools_DropDownOpening(object sender, EventArgs e)
+        {
+            mnuToolsConvertToNote.Enabled = _mode != DocumentMode.Note;
+            mnuToolsConvertToTask.Enabled = _mode != DocumentMode.Task;
+        }
+
+        private void MnuToolsConvertToNote_Click(object sender, EventArgs e) => ConvertTo(DocumentMode.Note);
+
+        private void MnuToolsConvertToTask_Click(object sender, EventArgs e) => ConvertTo(DocumentMode.Task);
+
+        private void ConvertTo(DocumentMode mode)
+        {
+            if (mode == _mode) return;
+
+            var answer = MessageBox.Show(this, "Converting clears all check marks and the undo history. Continue?", "MindMap", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer != DialogResult.Yes) return;
+
+            diagramView1.EndEdit(commit: true);
+
+            // 換上全新的勾選：勾選全部清掉，Undo 歷史也一起清。
+            CheckState.CheckSet = new MenuCheckSet(diagramView1.Tree);
+            ApplyMode(mode);
+            if (mode == DocumentMode.Task) diagramView1.UncheckedDisplay = CascadeDiagramUncheckedDisplay.Dimmed;
+
+            _dirty = true;
+            UpdateTitle();
+        }
+
+        #endregion 功能表：Tools
     }
 }
