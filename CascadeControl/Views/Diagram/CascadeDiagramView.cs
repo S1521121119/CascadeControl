@@ -417,6 +417,8 @@ namespace CascadeControl.Views.Diagram
                 AbortEdit();
                 CancelPendingCut(redraw: false);
             }
+
+            if (kind == CascadeStateInvalidation.Reset) _lastSelectedNode = null;
         }
 
         /// <inheritdoc />
@@ -428,6 +430,7 @@ namespace CascadeControl.Views.Diagram
 
         private void State_SelectedPathChanged(object sender, CascadeNodeEventArgs e)
         {
+            if (SelectedMenuNode != null) _lastSelectedNode = SelectedMenuNode;
             RevealSelection();
             Redraw();
             EnsureVisible(SelectedMenuNode);

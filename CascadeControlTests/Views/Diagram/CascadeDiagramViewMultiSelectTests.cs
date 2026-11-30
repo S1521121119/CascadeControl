@@ -20,6 +20,53 @@ namespace CascadeControlTests.Views.Diagram
     public class CascadeDiagramViewMultiSelectTests
     {
         [TestMethod]
+        public void Escape_ThenArrow_ReselectsLastNode()
+        {
+            using (var f = new Fixture())
+            {
+                foreach (var key in new[] { Keys.Up, Keys.Down, Keys.Left, Keys.Right })
+                {
+                    f.Select("A > A2");
+                    Assert.IsTrue(f.Key(Keys.Escape));
+                    Assert.IsNull(f.View.SelectedNode);
+                    f.View.PressKey(key);
+                    Assert.AreSame(f.Node("A > A2"), f.View.SelectedNode, key.ToString());
+                }
+            }
+        }
+
+        [TestMethod]
+        public void ClickBlank_ThenArrow_ReselectsLastNode()
+        {
+            using (var f = new Fixture())
+            {
+                foreach (var key in new[] { Keys.Up, Keys.Down, Keys.Left, Keys.Right })
+                {
+                    f.Select("A > A2");
+                    f.Click(f.BlankRightOf("A > A1", "A > A2"));
+                    Assert.IsNull(f.View.SelectedNode);
+                    f.View.PressKey(key);
+                    Assert.AreSame(f.Node("A > A2"), f.View.SelectedNode, key.ToString());
+                }
+            }
+        }
+
+        [TestMethod]
+        public void Arrow_AfterLastNodeDeleted_FallsBackToFirst()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("B");
+                Assert.IsTrue(f.Key(Keys.Escape));
+                f.Node("B").RemoveFromParent();
+                f.View.SetTree(f.Tree);
+                f.View.PressKey(Keys.Down);
+                Assert.IsNotNull(f.View.SelectedNode);
+                Assert.AreNotEqual("B", f.View.SelectedNode.Name);
+            }
+        }
+
+        [TestMethod]
         public void DragFromBlank_MarksNodesTouchedByBand_NoNodeClick()
         {
             using (var f = new Fixture())

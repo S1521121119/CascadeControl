@@ -11,6 +11,7 @@ namespace CascadeControl.Views.Diagram
     {
         // 右鍵按下時點到的節點；點在空白處、用鍵盤開啟或功能表關閉後為 null。
         private MenuNode _contextMenuNode;
+        private MenuNode _lastSelectedNode;
 
         private const string DEFAULT_PATH_SEPARATOR = "/";
 

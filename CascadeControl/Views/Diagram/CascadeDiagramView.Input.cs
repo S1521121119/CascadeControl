@@ -175,6 +175,7 @@ namespace CascadeControl.Views.Diagram
         /// <summary>
         /// ↑↓ 在圖上看得到的同一層節點之間移動（可以跨父節點）；← 退回上一層、→ 進入下一層（記憶與 <see cref="State"/> 共用）；
         /// 空白鍵展開或收合選取的節點，<see cref="ShowChecks"/> 為 true 時葉節點改為切換勾選；* 展開選取節點與其全部子孫；摺疊選取節點與其全部子孫/ <see cref="ShowIndex"/> 為 true 時，數字鍵在同層兄弟之間依編號跳轉；
+        /// 取消選取後（Esc 或點空白處）方向鍵先選回最後選取的節點，不另外移動。
         /// Enter 在選取的節點上觸發 <see cref="NodeActivated"/>。改的是 <see cref="State"/> 的選取，所以共享狀態的檢視一起動。
         /// </summary>
         /// <param name="e">按鍵資料。</param>
@@ -217,10 +218,10 @@ namespace CascadeControl.Views.Diagram
 
             switch (e.KeyCode)
             {
-                case Keys.Up: ResetDigitJump(); MoveVertical(-1); break;
-                case Keys.Down: ResetDigitJump(); MoveVertical(1); break;
-                case Keys.Left: ResetDigitJump(); _state.StepBack(); break;
-                case Keys.Right: ResetDigitJump(); StepIn(); break;
+                case Keys.Up: ResetDigitJump(); if (!TryReselectLast()) MoveVertical(-1); break;
+                case Keys.Down: ResetDigitJump(); if (!TryReselectLast()) MoveVertical(1); break;
+                case Keys.Left: ResetDigitJump(); if (!TryReselectLast()) _state.StepBack(); break;
+                case Keys.Right: ResetDigitJump(); if (!TryReselectLast()) StepIn(); break;
                 case Keys.Space: ResetDigitJump(); ToggleSelected(); break;
                 case Keys.Enter: ResetDigitJump(); ActivateSelected(); break;
                 default: return;
@@ -401,6 +402,14 @@ namespace CascadeControl.Views.Diagram
         }
 
         private MenuNode SelectedMenuNode => _state.SelectedNode as MenuNode;
+
+        // 取消選取後（點空白處或 Esc），方向鍵先選回剛剛取消的節點，不另外移動；節點已不在樹裡時回傳 false，照原本的規則走。
+        private bool TryReselectLast()
+        {
+            if (SelectedMenuNode != null || !_state.IsInTree(_lastSelectedNode)) return false;
+            ClearMultiSelection();
+            return _state.TrySelectNode(_lastSelectedNode);
+        }
 
         /// <summary>
         /// 選同一層（同一欄）圖上看得到的上一個或下一個節點；到頭不動。未選取或選取的節點不在圖上時，選圖上第一個節點。
