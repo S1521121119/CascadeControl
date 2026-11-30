@@ -23,9 +23,6 @@ namespace CascadeControl.Views.Columns
         // 勾選框上下各留的空間，列高不足時用來撐高。
         private const int CHECK_BOX_VERTICAL_PADDING = 1;
 
-        // 系統勾選框的大小（96 DPI 下是 13×13），各種狀態都一樣大，量一次就好。
-        private static readonly Size GLYPH_SIZE = MeasureGlyph();
-
         private readonly ToolStripMenuItem _checkSubtreeItem = new ToolStripMenuItem(CHECK_SUBTREE_TEXT);
         private readonly ToolStripMenuItem _checkSiblingsItem = new ToolStripMenuItem(CHECK_SIBLINGS_TEXT);
         private readonly ToolStripMenuItem _checkSiblingSubtreesItem = new ToolStripMenuItem(CHECK_SIBLING_SUBTREES_TEXT);
@@ -183,21 +180,13 @@ namespace CascadeControl.Views.Columns
         {
             return new Rectangle(
                 rowBounds.Left + CHECK_BOX_MARGIN,
-                rowBounds.Top + Math.Max(0, (rowBounds.Height - GLYPH_SIZE.Height) / 2),
-                GLYPH_SIZE.Width,
-                Math.Min(GLYPH_SIZE.Height, rowBounds.Height));
+                rowBounds.Top + Math.Max(0, (rowBounds.Height - CascadeCheckBox.GlyphSize.Height) / 2),
+                CascadeCheckBox.GlyphSize.Width,
+                Math.Min(CascadeCheckBox.GlyphSize.Height, rowBounds.Height));
         }
 
         // 列高至少要放得下勾選框；字型很小時（例如 9pt 的新細明體只有 12 像素高）勾選框才不會被裁掉。
-        private static int CheckBoxRowHeight => GLYPH_SIZE.Height + (CHECK_BOX_VERTICAL_PADDING * 2);
-
-        private static Size MeasureGlyph()
-        {
-            using (var g = Graphics.FromHwnd(IntPtr.Zero))
-            {
-                return CheckBoxRenderer.GetGlyphSize(g, CheckBoxState.UncheckedNormal);
-            }
-        }
+        private static int CheckBoxRowHeight => CascadeCheckBox.GlyphSize.Height + (CHECK_BOX_VERTICAL_PADDING * 2);
 
         // 有勾選框的節點：在預設外觀的前面多畫一個勾選框，文字往右讓開；沒有勾選框時回傳 false，交給一般畫法。
         private bool TryDrawCheckBoxNode(CascadeDrawNodeEventArgs e)
@@ -216,10 +205,7 @@ namespace CascadeControl.Views.Columns
         private CheckBoxState CheckBoxStateOf(MenuNode node, bool enabled)
         {
             var checkSet = CheckSet;
-            if (!checkSet.IsChecked(node)) return enabled ? CheckBoxState.UncheckedNormal : CheckBoxState.UncheckedDisabled;
-            if (checkSet.IsFullyChecked(node)) return enabled ? CheckBoxState.CheckedNormal : CheckBoxState.CheckedDisabled;
-
-            return enabled ? CheckBoxState.MixedNormal : CheckBoxState.MixedDisabled;
+            return CascadeCheckBox.StateOf(checkSet.IsChecked(node), checkSet.IsFullyChecked(node), enabled);
         }
 
         #endregion 繪製
@@ -287,12 +273,7 @@ namespace CascadeControl.Views.Columns
         // 點勾選框與 Space 共用：一般是 Toggle；withSubtree（按住 Shift）時還沒全勾就連同子孫一起勾，已經全勾就取消。
         private void Toggle(MenuNode node, bool withSubtree)
         {
-            var checkSet = ActiveCheckSet;
-            if (checkSet == null) return;
-
-            if (!withSubtree) checkSet.Toggle(node);
-            else if (checkSet.IsFullyChecked(node)) checkSet.Uncheck(node);
-            else checkSet.CheckSubtree(node);
+            CascadeCheckBox.Toggle(ActiveCheckSet, node, withSubtree);
         }
 
         // 中文輸入法開著的時候，Space 會先被輸入法收走，控制項收到的是 ProcessKey 而不是 Space，勾選就切換不了。

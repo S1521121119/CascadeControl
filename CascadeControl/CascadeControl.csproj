@@ -48,6 +48,10 @@
   <ItemGroup>
     <Compile Include="Views\Diagram\TreeDrawer.cs" />
     <Compile Include="Views\Diagram\TreeImage.cs" />
+    <Compile Include="Views\CascadeCheckBox.cs" />
+    <Compile Include="Views\Diagram\CascadeDiagramView.CheckBoxes.cs">
+      <DependentUpon>CascadeDiagramView.cs</DependentUpon>
+    </Compile>
     <Compile Include="Views\Diagram\CascadeDiagramUncheckedDisplay.cs" />
     <Compile Include="Views\Diagram\CascadeDiagramView.cs" />
     <Compile Include="Views\Diagram\CascadeDiagramView.ContextMenu.cs">

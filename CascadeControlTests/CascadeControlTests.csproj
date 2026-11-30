@@ -60,6 +60,7 @@
     <Compile Include="Common\CsvFileTests.cs" />
     <Compile Include="Common\CellExpansionTests.cs" />
     <Compile Include="Views\Diagram\CascadeDiagramViewEditingTests.cs" />
+    <Compile Include="Views\Diagram\CascadeDiagramViewCheckBoxTests.cs" />
     <Compile Include="Views\Diagram\CascadeDiagramViewMultiSelectTests.cs" />
     <Compile Include="Views\Diagram\CascadeDiagramViewFreePanTests.cs" />
     <Compile Include="Views\Diagram\CascadeDiagramViewPanTests.cs" />

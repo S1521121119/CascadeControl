@@ -45,6 +45,7 @@ namespace CascadeControl.Views.Diagram
                 return;
             }
 
+            UpdateHotCheckBox(e.Location);
             Cursor = GetNodeAt(e.Location) != null ? Cursors.Hand : Cursors.Default;
             if (_press != null && e.Button == MouseButtons.Left) DragMarkPress(e.Location);
         }
@@ -59,6 +60,14 @@ namespace CascadeControl.Views.Diagram
 
             _swallowPanRelease = false;
             _suppressContextMenu = false;
+
+            // 勾選框上的左鍵：只切換勾選，不平移、不框選、不拖曳、不改選取。
+            if (BeginCheckBoxPress(e))
+            {
+                base.OnMouseDown(e);
+                return;
+            }
+
             if (AllowFreePan && _edit == null && e.Button == MouseButtons.Left && IsPanKeyDown)
             {
                 BeginPan(e.Location, MouseButtons.Left);
@@ -95,6 +104,7 @@ namespace CascadeControl.Views.Diagram
             if (ShouldSwallowMouseClick(e.Button)) return;
 
             base.OnMouseClick(e);
+            if (TryToggleCheckBox(e)) return;
             if (_swallowClick || _press != null || IsMoveDragging || (_move != null && _move.StartedWithControl) || TryToggleExpander(e)) return;
 
             var node = GetNodeAt(e.Location);
@@ -115,6 +125,7 @@ namespace CascadeControl.Views.Diagram
             if (ShouldSwallowMouseClick(e.Button)) return;
 
             base.OnMouseDoubleClick(e);
+            if (TryToggleCheckBoxOnDoubleClick(e)) return;
 
             // 連點兩下時第二下只會送 DoubleClick，當成第二次點擊再切換一次。
             if (_swallowClick || _press != null || IsMoveDragging || (_move != null && _move.StartedWithControl) || TryToggleExpander(e)) return;
@@ -130,6 +141,7 @@ namespace CascadeControl.Views.Diagram
             if (TryCompletePanRelease(e)) return;
 
             base.OnMouseUp(e);
+            EndCheckBoxPress();
             _swallowClick = false;
             if (_press != null && e.Button == MouseButtons.Left) EndMarkPress();
             if (_move != null && e.Button == MouseButtons.Left) EndMovePress(apply: true);
@@ -143,12 +155,20 @@ namespace CascadeControl.Views.Diagram
             if (Capture) return;
 
             OnPanCaptureLost();
+            EndCheckBoxPress();
 
             if (_move != null) EndMovePress(apply: false);
             if (_press == null) return;
 
             _press = null;
             Invalidate();
+        }
+
+        /// <inheritdoc />
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            SetHotCheckBox(null);
         }
 
         private CascadeNodeMouseEventArgs CreateMouseEventArgs(MenuNode node, MouseEventArgs e)

@@ -182,6 +182,7 @@ namespace CascadeControl.Views.Diagram
         /// 是否依 <see cref="State"/> 的勾選狀態畫圖：沒勾的節點依 <see cref="UncheckedDisplay"/> 呈現，有勾選子節點的節點預設展開。
         /// </summary>
         /// <remarks>
+        /// 為 true 時每個節點左側有和 Columns 一樣的三態勾選框，可以用滑鼠點（按住 Shift 連同子孫）切換，不改選取。
         /// 這個控制項與 <see cref="Columns.CascadeColumnsView"/> 的 <see cref="State"/> 預設都是 <see cref="CascadeCheckableState"/>，
         /// 所以不能用 State 的型別判斷要不要畫勾選；和 <see cref="Columns.CascadeColumnsView.CheckBoxes"/> 一樣由這個屬性決定。
         /// <see cref="State"/> 不是 <see cref="CascadeCheckableState"/> 時沒有勾選資訊，設成 true 也沒有作用。

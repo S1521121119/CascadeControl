@@ -53,45 +53,64 @@ namespace CascadeControlTests.Views.Diagram
             }
         }
 
-        // 勾選狀態框內部（扣掉 2px 框線）的非白色像素數。
-        private static int InkInCheckBox(TreeImage image, MenuNode node)
+        // 勾選框內部（扣掉 2px 外緣）的像素；沒有勾選框時是 null。
+        private static Color[] CheckBoxInterior(Bitmap bitmap, RectangleF bounds)
         {
-            var bounds = image.Nodes.Single(n => ReferenceEquals(n.Node, node)).Bounds;
-            var x = (int)System.Math.Round(bounds.Left + 5f) + 2;
-            var y = (int)System.Math.Round(bounds.Top + bounds.Height / 2f - 5.5f) + 2;
-            var count = 0;
-            for (var dy = 0; dy < 7; dy++)
+            var colors = new List<Color>();
+            for (var y = (int)bounds.Top + 2; y < (int)bounds.Bottom - 2; y++)
             {
-                for (var dx = 0; dx < 7; dx++)
-                {
-                    var pixel = ((Bitmap)image.Image).GetPixel(x + dx, y + dy);
-                    if (pixel.R < 200 || pixel.G < 200 || pixel.B < 200) count++;
-                }
+                for (var x = (int)bounds.Left + 2; x < (int)bounds.Right - 2; x++) colors.Add(bitmap.GetPixel(x, y));
             }
 
-            return count;
+            return colors.ToArray();
         }
 
+        // 直接用 CascadeCheckBox.Draw 在白底上畫出該狀態、同樣位置的勾選框內部。
+        private static Color[] ExpectedCheckBoxInterior(RectangleF bounds, System.Windows.Forms.VisualStyles.CheckBoxState state)
+        {
+            using (var bitmap = new Bitmap((int)bounds.Right + 4, (int)bounds.Bottom + 4))
+            using (var g = Graphics.FromImage(bitmap))
+            {
+                g.Clear(Color.White);
+                CascadeCheckBox.Draw(g, bounds, state);
+                return CheckBoxInterior(bitmap, bounds);
+            }
+        }
+
+        private static RectangleF CheckBoxBoundsOf(TreeImage image, MenuNode node) => image.Nodes.Single(n => ReferenceEquals(n.Node, node)).CheckBoxBounds;
+
+        private static bool SamePixels(Color[] a, Color[] b) => a.Select(c => c.ToArgb()).SequenceEqual(b.Select(c => c.ToArgb()));
+
         [TestMethod]
-        public void CheckBox_ShowsEmptyDotOrTick_ByChildrenState()
+        public void CheckBox_ShowsUncheckedMixedOrChecked_LikeColumns()
         {
             var tree = new MenuTree();
             tree.ExpandAndAddPaths("None", "a|b");
             tree.ExpandAndAddPaths("Some", "a|b");
+            tree.ExpandAndAddPaths("Self", "a|b");
             tree.ExpandAndAddPaths("All", "a|b");
             var none = Find(tree, "None");
             var some = Find(tree, "Some");
+            var self = Find(tree, "Self");
             var all = Find(tree, "All");
-            var checkedNodes = new HashSet<MenuNode> { tree.Root, some, all, Find(tree, "Some", "a"), Find(tree, "All", "a"), Find(tree, "All", "b") };
+            var checkedNodes = new HashSet<MenuNode> { tree.Root, some, self, all, Find(tree, "Some", "a"), Find(tree, "All", "a"), Find(tree, "All", "b") };
 
             using (var image = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont, node => checkedNodes.Contains(node)))
             {
-                var empty = InkInCheckBox(image, none);
-                var dot = InkInCheckBox(image, some);
-                var tick = InkInCheckBox(image, all);
-                Assert.AreEqual(0, empty, "沒有子節點被勾：中空");
-                Assert.IsTrue(dot > 0, "部分勾：圓點");
-                Assert.IsTrue(tick > 0 && tick != dot, "全勾：勾");
+                var bitmap = (Bitmap)image.Image;
+                var unchecked_ = CheckBoxInterior(bitmap, CheckBoxBoundsOf(image, none));
+                var mixed = CheckBoxInterior(bitmap, CheckBoxBoundsOf(image, some));
+                var selfOnly = CheckBoxInterior(bitmap, CheckBoxBoundsOf(image, self));
+                var full = CheckBoxInterior(bitmap, CheckBoxBoundsOf(image, all));
+
+                Assert.IsFalse(SamePixels(unchecked_, mixed));
+                Assert.IsFalse(SamePixels(mixed, full));
+                Assert.IsFalse(SamePixels(unchecked_, full));
+                Assert.IsTrue(SamePixels(selfOnly, mixed), "自己勾了但子節點都沒勾也是 Mixed");
+
+                Assert.IsTrue(SamePixels(unchecked_, ExpectedCheckBoxInterior(CheckBoxBoundsOf(image, none), System.Windows.Forms.VisualStyles.CheckBoxState.UncheckedNormal)));
+                Assert.IsTrue(SamePixels(mixed, ExpectedCheckBoxInterior(CheckBoxBoundsOf(image, some), System.Windows.Forms.VisualStyles.CheckBoxState.MixedNormal)));
+                Assert.IsTrue(SamePixels(full, ExpectedCheckBoxInterior(CheckBoxBoundsOf(image, all), System.Windows.Forms.VisualStyles.CheckBoxState.CheckedNormal)));
             }
         }
 
@@ -107,12 +126,13 @@ namespace CascadeControlTests.Views.Diagram
                 var a = Find(tree, "A");
                 var plainBounds = plain.Nodes.Single(n => ReferenceEquals(n.Node, a)).Bounds;
                 var checkedBounds = withChecks.Nodes.Single(n => ReferenceEquals(n.Node, a)).Bounds;
-                Assert.AreEqual(checkedBounds.Width - plainBounds.Width, 5f + 13f + 6f - 8f, 0.01f, "只多出方塊佔的空間");
+                Assert.AreEqual(checkedBounds.Width - plainBounds.Width, 5f + CascadeCheckBox.GlyphSize.Width + 6f - 8f, 0.01f, "只多出方塊佔的空間");
+                Assert.IsTrue(plain.Nodes.All(n => n.CheckBoxBounds.IsEmpty), "沒有勾選資訊時沒有勾選框");
             }
         }
 
         [TestMethod]
-        public void CheckBox_LeafColumnKeepsNamesAligned()
+        public void CheckBox_LeafAlsoHasCheckBox_NamesStayAligned()
         {
             var tree = new MenuTree();
             tree.ExpandAndAddPaths("A", "x|y");
@@ -122,10 +142,26 @@ namespace CascadeControlTests.Views.Diagram
 
             using (var image = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont, node => true))
             {
-                var xb = image.Nodes.Single(n => ReferenceEquals(n.Node, x)).Bounds;
-                var yb = image.Nodes.Single(n => ReferenceEquals(n.Node, y)).Bounds;
-                Assert.AreEqual(xb.Width, yb.Width, "同一欄寬度相同");
-                Assert.AreEqual(Color.White.ToArgb(), InkInCheckBox(image, y) == 0 ? Color.White.ToArgb() : 0, "葉節點方塊位置不畫方塊");
+                var xNode = image.Nodes.Single(n => ReferenceEquals(n.Node, x));
+                var yNode = image.Nodes.Single(n => ReferenceEquals(n.Node, y));
+                Assert.AreEqual(xNode.Bounds.Width, yNode.Bounds.Width, "同一欄寬度相同");
+                Assert.IsFalse(yNode.CheckBoxBounds.IsEmpty, "葉節點也有勾選框");
+                Assert.AreEqual(xNode.CheckBoxBounds.Left - xNode.Bounds.Left, yNode.CheckBoxBounds.Left - yNode.Bounds.Left, 0.01f, "勾選框在同一欄的相同位置");
+            }
+        }
+
+        [TestMethod]
+        public void GetCheckBoxAt_FindsNodeOnlyInsideCheckBox()
+        {
+            var tree = new MenuTree();
+            tree.ExpandAndAddPaths("A", "x|y");
+            var y = Find(tree, "A", "y");
+
+            using (var image = TreeDrawer.RenderImage(tree, SystemFonts.DefaultFont, node => true))
+            {
+                var box = image.Nodes.Single(n => ReferenceEquals(n.Node, y)).CheckBoxBounds;
+                Assert.AreSame(y, image.GetCheckBoxAt(Center(box)));
+                Assert.IsNull(image.GetCheckBoxAt(new PointF(box.Right + 20f, box.Top)), "勾選框以外不算");
             }
         }
 

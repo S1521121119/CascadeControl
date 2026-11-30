@@ -60,6 +60,21 @@ namespace CascadeControl.Views.Diagram
             return null;
         }
 
+        /// <summary>
+        /// 找出圖上某一點落在哪個節點的勾選框上。
+        /// </summary>
+        /// <param name="location">圖上的座標（<see cref="Image"/> 的像素）。</param>
+        /// <returns>勾選框所屬的節點；沒點到任何勾選框時為 null。</returns>
+        public MenuNode GetCheckBoxAt(PointF location)
+        {
+            foreach (var node in Nodes)
+            {
+                if (!node.CheckBoxBounds.IsEmpty && node.CheckBoxBounds.Contains(location)) return node.Node;
+            }
+
+            return null;
+        }
+
         private const float EXPANDER_HIT_MARGIN = 2f;
 
         /// <summary>
@@ -76,11 +91,12 @@ namespace CascadeControl.Views.Diagram
     /// </summary>
     public sealed class TreeImageNode
     {
-        internal TreeImageNode(MenuNode node, RectangleF bounds, RectangleF expanderBounds, bool isExpanded, bool isGhost = false, bool isLeaving = false)
+        internal TreeImageNode(MenuNode node, RectangleF bounds, RectangleF expanderBounds, RectangleF checkBoxBounds, bool isExpanded, bool isGhost = false, bool isLeaving = false)
         {
             Node = node;
             Bounds = bounds;
             ExpanderBounds = expanderBounds;
+            CheckBoxBounds = checkBoxBounds;
             IsExpanded = isExpanded;
             IsGhost = isGhost;
             IsLeaving = isLeaving;
@@ -100,6 +116,11 @@ namespace CascadeControl.Views.Diagram
         /// 展開鈕（[+] 或 [-]）在圖上的位置（<see cref="TreeImage.Image"/> 的像素）；葉節點沒有展開鈕，是 <see cref="RectangleF.Empty"/>。
         /// </summary>
         public RectangleF ExpanderBounds { get; }
+
+        /// <summary>
+        /// 勾選框在圖上的位置（<see cref="TreeImage.Image"/> 的像素）；沒有畫勾選框（沒有勾選資訊、佔位方塊）時是 <see cref="RectangleF.Empty"/>。
+        /// </summary>
+        public RectangleF CheckBoxBounds { get; }
 
         /// <summary>
         /// 是否展開；收合的節點畫 [+]，子節點不在圖上。葉節點一律為 true。
