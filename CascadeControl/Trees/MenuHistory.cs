@@ -177,6 +177,38 @@ namespace CascadeControl.Trees
             if (node != null) Record(new DeselectStep(tree, node));
         }
 
+        /// <summary>
+        /// 記下一次群組：<paramref name="entries"/> 的節點從原本的父節點移到新節點 <paramref name="group"/> 底下，
+        /// 而 <paramref name="group"/> 接在 <paramref name="parent"/> 的第 <paramref name="groupIndex"/> 個位置。呼叫時節點都已經在新的位置。
+        /// </summary>
+        internal void RecordWrap(MenuTree tree, MenuNode group, MenuNode parent, int groupIndex, IEnumerable<MoveStep.Entry> entries)
+        {
+            var list = entries.ToList();
+            if (list.Count > 0) Record(new WrapStep(tree, group, parent, groupIndex, list));
+        }
+
+        /// <summary>
+        /// 最新的復原步驟是 <paramref name="group"/> 的群組（單獨一步，或勾選補勾讓它被包進一組）時回傳那一步，否則為 null。
+        /// </summary>
+        internal WrapStep FindLastWrap(MenuNode group)
+        {
+            if (group == null || _groupDepth > 0 || _undoSteps.Count == 0) return null;
+
+            var last = _undoSteps[_undoSteps.Count - 1];
+            var wrap = last as WrapStep;
+            if (wrap == null && last is GroupStep grouped) wrap = grouped.Steps.OfType<WrapStep>().FirstOrDefault();
+
+            return wrap != null && ReferenceEquals(wrap.Group, group) ? wrap : null;
+        }
+
+        /// <summary>
+        /// 丟掉最新一筆重做的步驟；取消群組時，復原之後不讓它留在重做裡。
+        /// </summary>
+        internal void DiscardLastRedo()
+        {
+            if (_redoSteps.Count > 0) _redoSteps.RemoveAt(_redoSteps.Count - 1);
+        }
+
         private void EndGroup()
         {
             if (_groupDepth == 0) return;
@@ -536,6 +568,126 @@ namespace CascadeControl.Trees
     }
 
     /// <summary>
+    /// 群組的一步：一個或多個節點（連同子孫）收進新的父節點 <see cref="Group"/>，而 <see cref="Group"/> 接在 <see cref="Parent"/> 底下。
+    /// </summary>
+    /// <remarks>
+    /// 不能用 <see cref="MoveStep"/> 加插入拼起來：<see cref="GroupStep"/> 的各步獨立檢查，重做時移動的目標（新節點）還不在樹裡，會失敗。
+    /// 復原：把節點拿下來、拿下 <see cref="Group"/>，依原位置由小到大接回；重做反過來。
+    /// </remarks>
+    internal sealed class WrapStep : MenuHistoryStep
+    {
+        private readonly MenuTree _tree;
+        private readonly IReadOnlyList<MoveStep.Entry> _entries;
+
+        public WrapStep(MenuTree tree, MenuNode group, MenuNode parent, int groupIndex, IReadOnlyList<MoveStep.Entry> entries)
+        {
+            _tree = tree;
+            Group = group;
+            Parent = parent;
+            GroupIndex = groupIndex;
+            GroupName = group.Name;
+            _entries = entries;
+        }
+
+        /// <summary>新的父節點。</summary>
+        public MenuNode Group { get; }
+
+        /// <summary>新的父節點接在它底下。</summary>
+        public MenuNode Parent { get; }
+
+        /// <summary>新的父節點在 <see cref="Parent"/> 底下的位置（0-based，扣掉被移走的兄弟之後）。</summary>
+        public int GroupIndex { get; }
+
+        /// <summary>新的父節點目前的名稱；取名時更新，不另記一步。</summary>
+        public string GroupName { get; set; }
+
+        public override bool ChangesTree => true;
+
+        public override bool CanApply(bool undo) => undo ? CanUndo() : CanRedo();
+
+        public override MenuHistoryResult Apply(bool undo) => undo ? DoUndo() : DoRedo();
+
+        private HashSet<MenuNode> Moved => new HashSet<MenuNode>(_entries.Select(entry => entry.Node));
+
+        // 節點本身或祖先是不是被移動的節點之一。
+        private static bool IsInside(MenuNode node, HashSet<MenuNode> moved)
+        {
+            for (var current = node; current != null; current = current.Parent)
+            {
+                if (moved.Contains(current)) return true;
+            }
+
+            return false;
+        }
+
+        private bool CanUndo()
+        {
+            var moved = Moved;
+            if (!ReferenceEquals(Group.Parent, Parent) || !IsInTreeOrRoot(_tree, Parent)
+                || !string.Equals(Group.Name, GroupName, StringComparison.Ordinal)) return false;
+
+            if (Group.Children.Count != _entries.Count
+                || !_entries.All(entry => ReferenceEquals(entry.Node.Parent, Group)
+                    && string.Equals(entry.Node.Name, entry.ToName, StringComparison.Ordinal))) return false;
+
+            var taken = new HashSet<Tuple<MenuNode, string>>();
+            foreach (var entry in _entries)
+            {
+                var from = entry.FromParent;
+                if (!IsInTreeOrRoot(_tree, from) || ReferenceEquals(from, Group) || IsInside(from, moved)) return false;
+                if (!taken.Add(Tuple.Create(from, entry.FromName))) return false;
+                if (from.TryGetChild(entry.FromName, out var existing) && !moved.Contains(existing) && !ReferenceEquals(existing, Group)) return false;
+            }
+
+            return true;
+        }
+
+        private bool CanRedo()
+        {
+            var moved = Moved;
+            if (Group.Parent != null || Group.Children.Count != 0 || !IsInTreeOrRoot(_tree, Parent) || IsInside(Parent, moved)) return false;
+
+            if (!_entries.All(entry => ReferenceEquals(entry.Node.Parent, entry.FromParent)
+                && string.Equals(entry.Node.Name, entry.FromName, StringComparison.Ordinal))) return false;
+
+            if (Parent.TryGetChild(GroupName, out var existing) && !moved.Contains(existing)) return false;
+
+            return new HashSet<string>(_entries.Select(entry => entry.ToName), StringComparer.Ordinal).Count == _entries.Count;
+        }
+
+        private MenuHistoryResult DoUndo()
+        {
+            foreach (var entry in _entries) entry.Node.RemoveFromParent();
+            Group.RemoveFromParent();
+
+            foreach (var entry in _entries.OrderBy(entry => entry.FromIndex))
+            {
+                entry.Node.RenameDetached(entry.FromName);
+                entry.FromParent.AttachChildAt(entry.FromIndex, entry.Node);
+            }
+
+            var nodes = _entries.Select(entry => entry.Node).ToList();
+            return new MenuHistoryResult(nodes[0], nodes, treeChanged: true);
+        }
+
+        private MenuHistoryResult DoRedo()
+        {
+            foreach (var entry in _entries) entry.Node.RemoveFromParent();
+
+            Group.RenameDetached(GroupName);
+            Parent.AttachChildAt(GroupIndex, Group);
+
+            foreach (var entry in _entries.OrderBy(entry => entry.ToIndex))
+            {
+                entry.Node.RenameDetached(entry.ToName);
+                Group.AttachChildAt(entry.ToIndex, entry.Node);
+            }
+
+            return new MenuHistoryResult(Group, new[] { Group }, treeChanged: true);
+        }
+    }
+
+    /// <summary>
     /// <see cref="MenuHistory.BeginGroup"/> 合成的一步：復原時由後往前退回，重做時由前往後。
     /// </summary>
     internal sealed class GroupStep : MenuHistoryStep
@@ -546,6 +698,8 @@ namespace CascadeControl.Trees
         {
             _steps = steps.ToList();
         }
+
+        public IReadOnlyList<MenuHistoryStep> Steps => _steps;
 
         public override bool ChangesTree => _steps.Any(step => step.ChangesTree);
 

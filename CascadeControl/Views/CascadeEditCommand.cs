@@ -52,5 +52,8 @@ namespace CascadeControl.Views
 
         /// <summary>建立子節點。</summary>
         CreateChild,
+
+        /// <summary>把選取的節點收進新的父節點。</summary>
+        Group,
     }
 }

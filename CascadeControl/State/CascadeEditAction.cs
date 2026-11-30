@@ -31,5 +31,8 @@ namespace CascadeControl.State
 
         /// <summary>把一個或多個節點（連同子孫）移到另一個父節點底下（<see cref="CascadeState.MoveNodes(System.Collections.Generic.IReadOnlyList{Trees.MenuNode}, Trees.MenuNode)"/>）。</summary>
         Move,
+
+        /// <summary>把一個或多個節點收進新建立的父節點底下（<see cref="CascadeState.GroupNodes(System.Collections.Generic.IReadOnlyList{Trees.MenuNode}, string)"/>）。</summary>
+        Group,
     }
 }

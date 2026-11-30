@@ -33,6 +33,7 @@ namespace CascadeControlTests.Views
         [DataRow(Keys.Control | Keys.I, nameof(CascadeEditCommand.Insert))]
         [DataRow(Keys.Control | Keys.Shift | Keys.I, nameof(CascadeEditCommand.InsertBefore))]
         [DataRow(Keys.Control | Keys.N, nameof(CascadeEditCommand.CreateChild))]
+        [DataRow(Keys.Control | Keys.G, nameof(CascadeEditCommand.Group))]
         public void TryGetCommand_BoundKey_ReturnsCommand(Keys keys, string command)
         {
             Assert.IsTrue(CascadeEditShortcuts.TryGetCommand(keys, out var actual));
@@ -71,6 +72,7 @@ namespace CascadeControlTests.Views
         [DataRow(nameof(CascadeEditCommand.Insert), "Ctrl+I", true)]
         [DataRow(nameof(CascadeEditCommand.InsertBefore), "Ctrl+Shift+I", true)]
         [DataRow(nameof(CascadeEditCommand.CreateChild), "Ctrl+N", true)]
+        [DataRow(nameof(CascadeEditCommand.Group), "Ctrl+G", true)]
         public void Command_DisplayStringAndChangesTree(string command, string display, bool changesTree)
         {
             var parsed = (CascadeEditCommand)Enum.Parse(typeof(CascadeEditCommand), command);

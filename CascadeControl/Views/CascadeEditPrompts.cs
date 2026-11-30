@@ -47,6 +47,7 @@ namespace CascadeControl.Views
                 case CascadeEditAction.Insert: return "插入";
                 case CascadeEditAction.CreateChild: return "建立子節點";
                 case CascadeEditAction.Rename: return "重新命名";
+                case CascadeEditAction.Group: return "群組";
                 default: return action.ToString();
             }
         }

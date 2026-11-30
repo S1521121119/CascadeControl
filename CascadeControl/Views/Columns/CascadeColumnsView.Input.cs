@@ -280,14 +280,14 @@ namespace CascadeControl.Views.Columns
                 && CascadeEditShortcuts.TryGetCommand(keyData, out var command)
                 && (CanEdit || !CascadeEditShortcuts.ChangesTree(command)))
             {
-                Execute(command);
-                return true;
+                if (Execute(command)) return true;
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        private void Execute(CascadeEditCommand command)
+        // 回傳 false 表示這個指令 Columns 不處理（群組），按鍵交給表單。
+        private bool Execute(CascadeEditCommand command)
         {
             switch (command)
             {
@@ -318,9 +318,14 @@ namespace CascadeControl.Views.Columns
                 case CascadeEditCommand.InsertBefore: BeginInsert(before: true); break;
                 case CascadeEditCommand.CreateChild: BeginCreateChild(); break;
 
+                case CascadeEditCommand.Group:
+                    return false;
+
                 default:
                     throw new ArgumentOutOfRangeException(nameof(command), command, null);
             }
+
+            return true;
         }
 
         /// <summary>

@@ -412,6 +412,148 @@ namespace CascadeControlTests.State
             CollectionAssert.AreEqual(new[] { "SelectedPathChanged", "TreeEdited:N" }, order);
         }
 
+        [TestMethod]
+        public void GroupNodes_Siblings_InsertsGroupAtFirstPosition_UndoRedoInOneStep()
+        {
+            var f = new Fixture();
+            var b = f.Node("B");
+            var c = f.Node("C");
+
+            var group = f.State.GroupNodes(new[] { c, b }, "G");
+
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "G", "G/B", "G/C" }, f.Paths());
+            Assert.AreSame(group, f.State.SelectedNode);
+            f.AssertSingleEdit(CascadeEditAction.Group, group);
+            Assert.AreEqual(1, f.State.History.UndoCount);
+
+            Assert.IsNotNull(f.State.Undo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "C" }, f.Paths());
+            Assert.AreEqual(0, f.State.History.UndoCount);
+
+            Assert.IsNotNull(f.State.Redo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "G", "G/B", "G/C" }, f.Paths());
+            Assert.AreSame(group, f.State.SelectedNode);
+        }
+
+        [TestMethod]
+        public void GroupNodes_AcrossParents_UsesCommonAncestorAndFirstBranchPosition()
+        {
+            var f = new Fixture();
+
+            f.State.GroupNodes(new[] { f.Node("B"), f.Node("A/A1") }, "G");
+
+            CollectionAssert.AreEqual(new[] { "G", "G/A1", "G/B", "A", "A/A2", "C" }, f.Paths());
+
+            Assert.IsNotNull(f.State.Undo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "C" }, f.Paths());
+            Assert.IsNotNull(f.State.Redo());
+            CollectionAssert.AreEqual(new[] { "G", "G/A1", "G/B", "A", "A/A2", "C" }, f.Paths());
+        }
+
+        [TestMethod]
+        public void GroupNodes_SingleNodeAndNestedSiblings_GroupUnderParent()
+        {
+            var f = new Fixture();
+
+            f.State.GroupNodes(new[] { f.Node("A/A2") }, "G");
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/G", "A/G/A2", "B", "C" }, f.Paths());
+
+            Assert.IsNotNull(f.State.Undo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "C" }, f.Paths());
+        }
+
+        [TestMethod]
+        public void GroupNodes_SameNamesFromDifferentParents_GetSuffix_AndGroupNameIsUnique()
+        {
+            var f = new Fixture();
+            f.Tree.AddPath(new[] { "B", "A1" });
+            f.State.SetTree(f.Tree);
+
+            f.State.GroupNodes(new[] { f.Node("A/A1"), f.Node("B/A1") }, "C");
+
+            CollectionAssert.AreEqual(new[] { "C - 2", "C - 2/A1", "C - 2/A1 - 2", "A", "A/A2", "B", "C" }, f.Paths());
+            Assert.IsNotNull(f.State.Undo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "B/A1", "C" }, f.Paths());
+        }
+
+        [TestMethod]
+        public void GroupNodes_InvalidTargets_ReturnNull_InvalidNameThrows()
+        {
+            var f = new Fixture();
+            var stranger = new MenuTree().AddPath(new[] { "X" });
+
+            Assert.IsNull(f.State.GroupNodes(new MenuNode[0], "G"));
+            Assert.IsNull(f.State.GroupNodes(new[] { stranger }, "G"));
+            Assert.ThrowsException<System.ArgumentException>(() => f.State.GroupNodes(new[] { f.Node("B") }, " "));
+            Assert.AreEqual(0, f.State.History.UndoCount);
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "C" }, f.Paths());
+        }
+
+        [TestMethod]
+        public void RenamePendingGroup_MergesIntoSameStep_RedoKeepsNewName()
+        {
+            var f = new Fixture();
+            var group = f.State.GroupNodes(new[] { f.Node("B"), f.Node("C") }, "G");
+
+            var renamed = f.State.RenamePendingGroup(group, "Team");
+
+            Assert.AreSame(group, renamed);
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "Team", "Team/B", "Team/C" }, f.Paths());
+            Assert.AreEqual(1, f.State.History.UndoCount, "取名不另記一步");
+
+            Assert.IsNotNull(f.State.Undo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "C" }, f.Paths());
+            Assert.IsNotNull(f.State.Redo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "Team", "Team/B", "Team/C" }, f.Paths());
+        }
+
+        [TestMethod]
+        public void RenamePendingGroup_AfterAnotherStep_IsOrdinaryRename()
+        {
+            var f = new Fixture();
+            var group = f.State.GroupNodes(new[] { f.Node("B") }, "G");
+            f.State.InsertNode(f.Tree.Root, 0, "N");
+
+            f.State.RenamePendingGroup(group, "Team");
+
+            Assert.AreEqual(3, f.State.History.UndoCount);
+        }
+
+        [TestMethod]
+        public void CancelPendingGroup_RestoresTree_AndLeavesNothingToRedo()
+        {
+            var f = new Fixture();
+            var group = f.State.GroupNodes(new[] { f.Node("B"), f.Node("A/A1") }, "G");
+
+            Assert.IsTrue(f.State.CancelPendingGroup(group));
+
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "C" }, f.Paths());
+            Assert.IsFalse(f.State.History.CanRedo);
+            Assert.AreEqual(0, f.State.History.UndoCount);
+            Assert.IsFalse(f.State.CancelPendingGroup(group), "已經取消，不再有群組可以取消");
+        }
+
+        [TestMethod]
+        public void GroupNodes_CheckedNode_ChecksGroup_UndoTogether_AndPendingStillFound()
+        {
+            var f = new Fixture(checkable: true);
+            var checkSet = ((CascadeCheckableState)f.State).CheckSet;
+            checkSet.Check(f.Node("B"));
+
+            var group = f.State.GroupNodes(new[] { f.Node("B"), f.Node("C") }, "G");
+
+            Assert.IsTrue(checkSet.IsChecked(group), "移入的節點有勾，群組也要勾");
+            Assert.AreEqual(2, f.State.History.UndoCount, "勾選一步、群組（含補勾）一步");
+
+            f.State.RenamePendingGroup(group, "Team");
+            Assert.AreEqual(2, f.State.History.UndoCount);
+
+            Assert.IsNotNull(f.State.Undo());
+            CollectionAssert.AreEqual(new[] { "A", "A/A1", "A/A2", "B", "C" }, f.Paths());
+            Assert.IsTrue(checkSet.IsChecked(f.Node("B")));
+            Assert.IsFalse(checkSet.IsChecked(group), "補勾和群組同一步復原");
+        }
+
         /// <summary>
         /// 綁著 A &gt; A1、A &gt; A2、B、C 這棵樹的 <see cref="CascadeState"/>，並記下每一次 <see cref="CascadeState.TreeEdited"/>。
         /// </summary>

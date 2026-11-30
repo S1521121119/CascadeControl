@@ -46,6 +46,87 @@ namespace CascadeControlTests.Views.Diagram
         });
 
         [TestMethod]
+        public void CtrlG_OpensEditBox_EnterNamesGroup_UndoAndRedoInOneStep()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("B");
+
+                Assert.IsTrue(f.Key(Keys.Control | Keys.G));
+                Assert.IsTrue(f.View.IsEditing);
+                Assert.AreEqual("新群組", f.EditBox().Text);
+                f.AssertShape("A", "A > A1", "A > A2", "新群組", "新群組 > B", "C");
+
+                f.EditBox().Text = "N";
+                f.View.EndEdit(commit: true);
+                Assert.IsFalse(f.View.IsEditing);
+                f.AssertShape("A", "A > A1", "A > A2", "N", "N > B", "C");
+                Assert.AreSame(f.Node("N"), f.View.SelectedNode);
+
+                Assert.IsTrue(f.View.Undo());
+                f.AssertShape("A", "A > A1", "A > A2", "B", "C");
+                Assert.IsFalse(f.View.CanUndo || f.View.State.History.CanUndo, "取名與群組是同一步");
+
+                Assert.IsTrue(f.View.Redo());
+                f.AssertShape("A", "A > A1", "A > A2", "N", "N > B", "C");
+            }
+        }
+
+        [TestMethod]
+        public void CtrlG_Escape_RestoresTree_NoHistory_RestoresMultiSelection()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("B");
+                f.View.SelectAll();
+                var marks = f.View.MultiSelectedNodes.Count;
+                Assert.IsTrue(marks > 1);
+
+                Assert.IsTrue(f.Key(Keys.Control | Keys.G));
+                Assert.IsTrue(f.View.IsEditing);
+                f.View.EndEdit(commit: false);
+
+                Assert.IsFalse(f.View.IsEditing);
+                f.AssertShape("A", "A > A1", "A > A2", "B", "C");
+                Assert.IsFalse(f.View.CanUndo);
+                Assert.IsFalse(f.View.CanRedo);
+                Assert.AreEqual(marks, f.View.MultiSelectedNodes.Count);
+            }
+        }
+
+        [TestMethod]
+        public void CtrlG_BlankName_CancelsGroup()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("B");
+                Assert.IsTrue(f.Key(Keys.Control | Keys.G));
+                f.EditBox().Text = "  ";
+                f.View.EndEdit(commit: true);
+
+                f.AssertShape("A", "A > A1", "A > A2", "B", "C");
+                Assert.IsFalse(f.View.CanRedo);
+            }
+        }
+
+        [TestMethod]
+        public void CtrlG_ReadOnlyOrNoSelection_IsNotHandled()
+        {
+            using (var f = new Fixture(readOnly: true))
+            {
+                f.Select("B");
+                Assert.IsFalse(f.Key(Keys.Control | Keys.G));
+                Assert.IsFalse(f.View.IsEditing);
+            }
+
+            using (var f = new Fixture())
+            {
+                Assert.IsFalse(f.Key(Keys.Control | Keys.G));
+                Assert.IsFalse(f.View.IsEditing);
+            }
+        }
+
+        [TestMethod]
         public void ColumnsOnlyKeys_AreNotHandled()
         {
             using (var f = new Fixture())
@@ -703,7 +784,7 @@ namespace CascadeControlTests.Views.Diagram
                 }
 
                 CollectionAssert.AreEqual(
-                    new[] { "復原(Ctrl+Z)", "重做(Ctrl+Y)", "-", "插入", "建立子節點(Ctrl+N)", "重新命名(F2)", "-", "複製(Ctrl+C)", "複製(路徑)(Ctrl+Shift+C)", "剪下(Ctrl+X)", "貼上", "-", "刪除(Del)", "-", "全部展開(*)", "全部摺疊(/)", "-", "顯示" },
+                    new[] { "復原(Ctrl+Z)", "重做(Ctrl+Y)", "-", "插入", "建立子節點(Ctrl+N)", "重新命名(F2)", "群組(Ctrl+G)", "-", "複製(Ctrl+C)", "複製(路徑)(Ctrl+Shift+C)", "剪下(Ctrl+X)", "貼上", "-", "刪除(Del)", "-", "全部展開(*)", "全部摺疊(/)", "-", "顯示" },
                     OpenMenu());
 
                 f.View.TreeContextMenu.Show(f.View, new System.Drawing.Point(10, 10));

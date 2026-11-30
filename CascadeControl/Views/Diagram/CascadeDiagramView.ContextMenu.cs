@@ -54,7 +54,7 @@ namespace CascadeControl.Views.Diagram
 
         private void ContextMenu_Closed(object sender, ToolStripDropDownClosedEventArgs e) => _contextMenuNode = null;
 
-        // 復原、重做 ｜ 插入、建立子節點、重新命名 ｜ 複製、複製(路徑)、剪下、貼上 ｜ 刪除 ｜（顯示設定）。每一組以分隔線結尾，沒有編輯項目時不加。
+        // 復原、重做 ｜ 插入、建立子節點、重新命名、群組 ｜ 複製、複製(路徑)、剪下、貼上 ｜ 刪除 ｜（顯示設定）。每一組以分隔線結尾，沒有編輯項目時不加。
         private void AddEditItems(ToolStripItemCollection items, MenuNode target)
         {
             // 有樹而且能改樹或顯示勾選時一律顯示復原、重做，沒有步驟時停用，項目才不會忽隱忽現。
@@ -77,6 +77,7 @@ namespace CascadeControl.Views.Diagram
                     items.Add(insertMenu);
                     items.Add(CreateCommand("建立子節點", CascadeEditCommand.CreateChild, drawn && target.IsLeaf, () => BeginCreateChild(target)));
                     items.Add(CreateCommand("重新命名", CascadeEditCommand.Rename, drawn, () => BeginRename(target)));
+                    items.Add(CreateCommand("群組", CascadeEditCommand.Group, drawn, () => BeginGroup(EditTargets(target))));
                     items.Add(new ToolStripSeparator());
                 }
 

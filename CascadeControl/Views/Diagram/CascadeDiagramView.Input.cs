@@ -423,6 +423,7 @@ namespace CascadeControl.Views.Diagram
                 case CascadeEditCommand.Insert: BeginInsert(before: false); return true;
                 case CascadeEditCommand.InsertBefore: BeginInsert(before: true); return true;
                 case CascadeEditCommand.CreateChild: BeginCreateChild(); return true;
+                case CascadeEditCommand.Group: return BeginGroup();
                 default: return false;
             }
         }

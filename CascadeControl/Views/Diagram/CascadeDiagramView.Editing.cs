@@ -57,7 +57,7 @@ namespace CascadeControl.Views.Diagram
         }
 
         /// <summary>
-        /// 是否正在就地編輯節點名稱（<see cref="BeginRename()"/>、<see cref="BeginInsert(bool)"/>、<see cref="BeginCreateChild()"/> 開啟的編輯框）。
+        /// 是否正在就地編輯節點名稱（<see cref="BeginRename()"/>、<see cref="BeginInsert(bool)"/>、<see cref="BeginCreateChild()"/>、<see cref="BeginGroup()"/> 開啟的編輯框）。
         /// </summary>
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -191,6 +191,21 @@ namespace CascadeControl.Views.Diagram
         {
             CommitPendingEdit();
             return BeginRename(SelectedMenuNode);
+        }
+
+        /// <summary>
+        /// 把 <see cref="SelectedNode"/> 收進一個新的父節點；有多選時改成多選的節點（可以屬於不同的父節點）。
+        /// 新節點接在所有節點的最低共同祖先底下，建立後在它上面開啟編輯框取名，按 Enter 套用，按 Esc 撤銷整個群組。
+        /// </summary>
+        /// <returns>有群組時為 true；唯讀、沒有對象，或新節點沒有畫在圖上時為 false。</returns>
+        /// <remarks>
+        /// 群組與取名是同一個可復原的步驟；Esc 或空白名稱撤銷群組並從歷史中丟掉（不能重做），同時恢復原本的多選。
+        /// 編輯框被外部重新整理中止時保留群組與預設名稱「<see cref="DEFAULT_GROUP_NAME"/>」。
+        /// </remarks>
+        public bool BeginGroup()
+        {
+            CommitPendingEdit();
+            return BeginGroup(EditTargets());
         }
 
         /// <summary>
@@ -411,6 +426,22 @@ namespace CascadeControl.Views.Diagram
             return OpenPlaceholderEditor(CascadeEditAction.CreateChild, new TreeDrawer.Placeholder(node, 0));
         }
 
+        // 群組的預設名稱。
+        private const string DEFAULT_GROUP_NAME = "新群組";
+
+        private bool BeginGroup(IReadOnlyList<MenuNode> targets)
+        {
+            if (!CanEditNodes(targets)) return false;
+
+            var marks = MultiSelectedNodes.ToList();
+            var group = _state.GroupNodes(targets, DEFAULT_GROUP_NAME);
+            if (group == null) return false;
+
+            ClearMultiSelection();
+            SetExpanded(group, true);
+            return OpenEditBox(new EditSession(CascadeEditAction.Group, group, null, CreateEditBox(group.Name)) { RestoreMarks = marks });
+        }
+
         private bool BeginRename(MenuNode node)
         {
             if (!CanEditNode(node)) return false;
@@ -545,6 +576,12 @@ namespace CascadeControl.Views.Diagram
             CloseEditBox(session);
             var applied = commit && name.Length > 0 && ApplyEdit(session, name) != null;
             if (!applied && session.Placeholder != null) Redraw();
+
+            // 取消群組：樹回到原狀，恢復原本的多選。
+            if (!applied && session.Action == CascadeEditAction.Group && _state.CancelPendingGroup(session.Node))
+            {
+                SetMarks(session.RestoreMarks.Where(_state.IsInTree));
+            }
         }
 
         // 交給 State 套用輸入的名稱；對象已經不在樹裡，或改名成原本的名稱時回傳 null。
@@ -555,6 +592,7 @@ namespace CascadeControl.Views.Diagram
                 case CascadeEditAction.Insert: return _state.InsertNode(session.Placeholder.Parent, session.Placeholder.Position, name);
                 case CascadeEditAction.CreateChild: return _state.CreateChild(session.Placeholder.Parent, name);
                 case CascadeEditAction.Rename: return _state.RenameNode(session.Node, name);
+                case CascadeEditAction.Group: return _state.RenamePendingGroup(session.Node, name);
                 default: return null;
             }
         }
@@ -600,7 +638,7 @@ namespace CascadeControl.Views.Diagram
                 Box = box;
             }
 
-            /// <summary><see cref="CascadeEditAction.Rename"/>、<see cref="CascadeEditAction.Insert"/> 或 <see cref="CascadeEditAction.CreateChild"/>。</summary>
+            /// <summary><see cref="CascadeEditAction.Rename"/>、<see cref="CascadeEditAction.Insert"/>、<see cref="CascadeEditAction.CreateChild"/> 或 <see cref="CascadeEditAction.Group"/>。</summary>
             public CascadeEditAction Action { get; }
 
             /// <summary>編輯框蓋住的方塊：改名的節點，或 <see cref="Placeholder"/> 的節點。</summary>
@@ -608,6 +646,9 @@ namespace CascadeControl.Views.Diagram
 
             /// <summary>插入、建立子節點時新節點的位置；改名時為 null。</summary>
             public TreeDrawer.Placeholder Placeholder { get; }
+
+            /// <summary>取消群組時要恢復的多選；其他編輯為 null。</summary>
+            public IReadOnlyList<MenuNode> RestoreMarks { get; set; }
 
             /// <summary>輸入名稱的 TextBox，控制項的子控制項。</summary>
             public TextBox Box { get; }

@@ -200,6 +200,120 @@ namespace CascadeControl.State
             }
         }
 
+        /// <summary>
+        /// 把 <paramref name="nodes"/>（連同子孫）收進一個新建立的父節點，並選取新節點。
+        /// </summary>
+        /// <param name="nodes">要群組的節點，都在 <see cref="Tree"/> 裡；可以屬於不同的父節點，祖先也在裡面的節點跟著祖先走，不另外算。</param>
+        /// <param name="name">新父節點的名稱；同一層已有同名節點時自動加上後綴。</param>
+        /// <returns>新的父節點；沒有節點，或有節點不在 <see cref="Tree"/> 裡時為 null。</returns>
+        /// <exception cref="ArgumentException"><paramref name="name"/> 是空白或含有保留字元。</exception>
+        /// <remarks>
+        /// 新節點接在所有節點的最低共同祖先底下，位置是第一個含有這些節點的分支原本的位置；
+        /// 節點在新節點底下依樹上的前序排列，同名時名稱自動加上後綴。
+        /// 群組與 <see cref="OnNodesMoved"/> 的異動算同一步，復原時節點回到原本的父節點、位置與名稱。
+        /// </remarks>
+        public MenuNode GroupNodes(IReadOnlyList<MenuNode> nodes, string name)
+        {
+            // 先驗證名稱，之後才動樹。
+            new MenuNode("x").RenameDetached(name);
+
+            if (nodes == null || nodes.Count == 0 || !nodes.All(IsInTree)) return null;
+
+            var order = new Dictionary<MenuNode, int>();
+            foreach (var node in Tree.Root.Descendants()) order[node] = order.Count;
+
+            var roots = TopMost(nodes).OrderBy(node => order[node]).ToList();
+            var parent = CommonParent(roots);
+
+            // 第一個含有節點的分支（P 的子節點）原本的位置。
+            var firstBranch = roots[0];
+            while (!ReferenceEquals(firstBranch.Parent, parent)) firstBranch = firstBranch.Parent;
+            var groupIndex = firstBranch.SiblingNumber - 1;
+
+            using (History.BeginGroup())
+            {
+                var entries = roots.Select(node => new MoveStep.Entry
+                {
+                    Node = node,
+                    FromParent = node.Parent,
+                    FromIndex = node.SiblingNumber - 1,
+                    FromName = node.Name,
+                }).ToList();
+
+                foreach (var entry in entries) entry.Node.RemoveFromParent();
+
+                var group = new MenuNode("x");
+                group.RenameDetached(parent.GetUniqueChildName(name));
+                parent.AttachChildAt(groupIndex, group);
+
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    var entry = entries[i];
+                    entry.Node.RenameDetached(group.GetUniqueChildName(entry.FromName));
+                    group.AttachChildAt(i, entry.Node);
+                    entry.ToParent = group;
+                    entry.ToIndex = i;
+                    entry.ToName = entry.Node.Name;
+                }
+
+                History.RecordWrap(Tree, group, parent, groupIndex, entries);
+                OnNodesMoved(roots);
+
+                FinishEdit(CascadeEditAction.Group, new[] { group }, group);
+                return group;
+            }
+        }
+
+        // 取名：群組剛建立、還是最新一步時，改名併入那一步，不另記一步；否則當一般改名。
+        internal MenuNode RenamePendingGroup(MenuNode group, string name)
+        {
+            if (!IsInTree(group)) return null;
+
+            var step = History.FindLastWrap(group);
+            if (step == null || !string.Equals(group.Name, step.GroupName, StringComparison.Ordinal)) return RenameNode(group, name);
+
+            if (string.Equals(group.Name, name, StringComparison.Ordinal)) return group;
+
+            var renamed = group.Rename(group.Parent.GetUniqueChildName(name));
+            step.GroupName = renamed.Name;
+            FinishEdit(CascadeEditAction.Rename, new[] { renamed }, renamed);
+            return renamed;
+        }
+
+        // 取消剛建立的群組：復原那一步，並從歷史中丟掉（不留在重做裡）。
+        internal bool CancelPendingGroup(MenuNode group)
+        {
+            if (History.FindLastWrap(group) == null) return false;
+
+            if (Replay(History.Undo(), CascadeEditAction.Undo) == null) return false;
+
+            History.DiscardLastRedo();
+            return true;
+        }
+
+        // 這些節點的父節點的最低共同祖先（可以是樹根）。
+        private static MenuNode CommonParent(IReadOnlyList<MenuNode> roots)
+        {
+            List<MenuNode> common = null;
+            foreach (var root in roots)
+            {
+                var chain = new List<MenuNode>();
+                for (var current = root.Parent; current != null; current = current.Parent) chain.Insert(0, current);
+
+                if (common == null)
+                {
+                    common = chain;
+                    continue;
+                }
+
+                var length = 0;
+                while (length < common.Count && length < chain.Count && ReferenceEquals(common[length], chain[length])) length++;
+                common.RemoveRange(length, common.Count - length);
+            }
+
+            return common[common.Count - 1];
+        }
+
         internal static bool IsNoOpMove(IReadOnlyList<MenuNode> roots, MenuNode newParent, int position) =>
             roots == null || roots.Count == 0 || newParent == null
             || IsNoOpMoveAt(roots, newParent, AdjustedInsertIndex(roots, newParent, position));

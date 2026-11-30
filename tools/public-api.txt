@@ -107,6 +107,7 @@ CascadeControl.State.CascadeEditAction :: type public enum : System.Int32
 CascadeControl.State.CascadeEditAction :: value CreateChild = 1
 CascadeControl.State.CascadeEditAction :: value Cut = 4
 CascadeControl.State.CascadeEditAction :: value Delete = 5
+CascadeControl.State.CascadeEditAction :: value Group = 9
 CascadeControl.State.CascadeEditAction :: value Insert = 0
 CascadeControl.State.CascadeEditAction :: value Move = 8
 CascadeControl.State.CascadeEditAction :: value Paste = 3
@@ -132,6 +133,7 @@ CascadeControl.State.CascadeState :: public event System.EventHandler<CascadeCon
 CascadeControl.State.CascadeState :: public method CascadeControl.Trees.MenuHistoryResult Redo()
 CascadeControl.State.CascadeState :: public method CascadeControl.Trees.MenuHistoryResult Undo()
 CascadeControl.State.CascadeState :: public method CascadeControl.Trees.MenuNode CreateChild(CascadeControl.Trees.MenuNode leaf, System.String name)
+CascadeControl.State.CascadeState :: public method CascadeControl.Trees.MenuNode GroupNodes(System.Collections.Generic.IReadOnlyList<CascadeControl.Trees.MenuNode> nodes, System.String name)
 CascadeControl.State.CascadeState :: public method CascadeControl.Trees.MenuNode InsertNode(CascadeControl.Trees.MenuNode parent, System.Int32 position, System.String name)
 CascadeControl.State.CascadeState :: public method CascadeControl.Trees.MenuNode RenameNode(CascadeControl.Trees.MenuNode node, System.String name)
 CascadeControl.State.CascadeState :: public method System.Boolean CutNodes(System.Collections.Generic.IReadOnlyList<CascadeControl.Trees.MenuNode> nodes)
@@ -428,6 +430,7 @@ CascadeControl.Views.Diagram.CascadeDiagramView :: public event System.EventHand
 CascadeControl.Views.Diagram.CascadeDiagramView :: public method CascadeControl.Trees.MenuNode GetExpanderAt(System.Drawing.Point clientLocation)
 CascadeControl.Views.Diagram.CascadeDiagramView :: public method CascadeControl.Trees.MenuNode GetNodeAt(System.Drawing.Point clientLocation)
 CascadeControl.Views.Diagram.CascadeDiagramView :: public method System.Boolean BeginCreateChild()
+CascadeControl.Views.Diagram.CascadeDiagramView :: public method System.Boolean BeginGroup()
 CascadeControl.Views.Diagram.CascadeDiagramView :: public method System.Boolean BeginInsert(System.Boolean before)
 CascadeControl.Views.Diagram.CascadeDiagramView :: public method System.Boolean BeginRename()
 CascadeControl.Views.Diagram.CascadeDiagramView :: public method System.Boolean Copy()

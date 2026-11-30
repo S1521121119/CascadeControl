@@ -33,6 +33,7 @@ namespace CascadeControl.Views
             Bind(Keys.Control | Keys.I, CascadeEditCommand.Insert),
             Bind(Keys.Control | Keys.Shift | Keys.I, CascadeEditCommand.InsertBefore),
             Bind(Keys.Control | Keys.N, CascadeEditCommand.CreateChild),
+            Bind(Keys.Control | Keys.G, CascadeEditCommand.Group),
         };
 
         private static readonly Dictionary<Keys, CascadeEditCommand> CommandByKeys = Bindings.ToDictionary(b => b.Key, b => b.Value);
@@ -58,6 +59,7 @@ namespace CascadeControl.Views
                 case CascadeEditCommand.Insert:
                 case CascadeEditCommand.InsertBefore:
                 case CascadeEditCommand.CreateChild:
+                case CascadeEditCommand.Group:
                     return true;
 
                 default:
