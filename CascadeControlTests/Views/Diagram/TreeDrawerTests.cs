@@ -1041,7 +1041,6 @@ namespace CascadeControlTests.Views.Diagram
             using (var view = new CascadeColumnsView())
             using (var imageView = new ProbeImageView { State = view.State })
             {
-                Assert.IsTrue(imageView.StepIntoCollapsed, "預設為 true");
                 view.SetTree(tree);
                 var motor = Find(tree, "Motor");
                 view.TrySelectNode(motor);
@@ -1049,27 +1048,6 @@ namespace CascadeControlTests.Views.Diagram
                 imageView.Press(Keys.Right);
                 Assert.IsTrue(imageView.IsExpanded(motor), "→ 自動展開");
                 Assert.AreSame(Find(tree, "Motor", "Axis X"), view.SelectedNode);
-            }
-        }
-
-        [TestMethod]
-        public void Right_OnCollapsedNode_StepIntoCollapsedOff_DoesNothingUntilExpanded()
-        {
-            var tree = TestTrees.Template();
-            using (var view = new CascadeColumnsView())
-            using (var imageView = new ProbeImageView { State = view.State, StepIntoCollapsed = false })
-            {
-                view.SetTree(tree);
-                var motor = Find(tree, "Motor");
-                view.TrySelectNode(motor);
-
-                imageView.Press(Keys.Right);
-                Assert.IsFalse(imageView.IsExpanded(motor), "→ 不會自動展開");
-                Assert.AreSame(motor, view.SelectedNode, "[+] 的節點按 → 進不去");
-
-                imageView.Press(Keys.Shift | Keys.Right);
-                imageView.Press(Keys.Right);
-                Assert.AreSame(Find(tree, "Motor", "Axis X"), view.SelectedNode, "展開後才進得去");
             }
         }
 

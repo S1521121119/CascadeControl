@@ -30,7 +30,7 @@ namespace CascadeControl.Views.Diagram
     /// <para>
     /// 取得焦點後可以用鍵盤操作，改的是 <see cref="State"/> 的選取，所以「進出記住位置」的記憶和共享同一份狀態的其他檢視一致：
     /// ↑↓ 在圖上看得到的同一層節點之間移動，可以跨父節點，被收合或隱藏的節點跳過；
-    /// ← 同 <see cref="StepBack"/>；→ 同 <see cref="StepForward"/>，選取的節點收合（[+]）時先展開再進入（<see cref="StepIntoCollapsed"/> 為 false 時不動作，要先展開）；
+    /// ← 同 <see cref="StepBack"/>；→ 同 <see cref="StepForward"/>，選取的節點收合（[+]）時先展開再進入；
     /// 空白鍵展開或收合選取的節點；Enter 觸發 <see cref="NodeActivated"/>（和雙擊同樣用途，由訂閱端決定做什麼）。原始尺寸下會捲動到選取的節點。
     /// </para>
     /// <para>
@@ -281,14 +281,6 @@ namespace CascadeControl.Views.Diagram
                 OnDrawSettingsChanged(EventArgs.Empty);
             }
         }
-
-        /// <summary>
-        /// 選取的節點收合（[+]）時按 → 是否自動展開並進入下一層；預設為 true。false 時要先按空白鍵展開才進得去。
-        /// </summary>
-        [Category("Cascade")]
-        [Description("true：在收合 [+] 的節點上按 → 自動展開並進入；false：要先按空白鍵展開。")]
-        [DefaultValue(true)]
-        public bool StepIntoCollapsed { get; set; } = true;
 
         /// <summary>
         /// <see cref="CascadeNodeEventArgs.PathText"/> 與 <see cref="SelectedPathText"/> 使用的層級分隔字串。

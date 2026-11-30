@@ -421,7 +421,7 @@ namespace CascadeControl.Views.Diagram
                         node.Source,
                         Scale(node.Bounds, scale),
                         HasExpander(node) ? Scale(ExpanderBounds(node), scale) : RectangleF.Empty,
-                        showChecks && HasCheckBox(node) ? Scale(CheckBoxBounds(node), scale) : RectangleF.Empty,
+                        showChecks && !node.IsPlaceholder ? Scale(CheckBoxBounds(node), scale) : RectangleF.Empty,
                         node.IsExpanded,
                         node.IsGhost,
                         node.IsLeaving))
@@ -681,7 +681,7 @@ namespace CascadeControl.Views.Diagram
                 }
 
                 hasExpanders[node.Level] |= HasExpander(node);
-                hasCheckBoxes[node.Level] |= showChecks && HasCheckBox(node);
+                hasCheckBoxes[node.Level] |= showChecks && !node.IsPlaceholder;
 
                 numberWidths[node.Level] = Math.Max(numberWidths[node.Level], (float)Math.Ceiling(MeasureWidth(g, font, format, node.NumberText)));
                 // 佔位方塊沒有名稱，留 PLACEHOLDER_NAME_LINES 個行高的寬度給蓋在上面的編輯框輸入。
@@ -891,7 +891,11 @@ namespace CascadeControl.Views.Diagram
             }
 
             if (HasExpander(node)) DrawExpander(g, node, border);
-            if (showChecks && HasCheckBox(node)) DrawCheckBox(g, node);
+
+            // 方塊內最左邊的系統三態勾選框：沒勾是空框，已勾但沒有全勾是 Mixed（橫線），子孫全勾是勾；佔位方塊不畫。
+            if (showChecks && !node.IsPlaceholder)
+                CascadeCheckBox.Draw(g, CheckBoxBounds(node), CascadeCheckBox.StateOf(node.IsChecked, node.IsFullyChecked));
+
             if (node.IsLeaving) DrawLeavingCross(g, bounds);
             if (drawSelectionFrame && node.IsSelected) DrawSelectionFrame(g, bounds, borderWidth);
         }
@@ -1003,23 +1007,12 @@ namespace CascadeControl.Views.Diagram
             g.SmoothingMode = smoothing;
         }
 
-        // 每個已經在樹裡的節點都有勾選框；佔位方塊不畫。
-        private static bool HasCheckBox(LayoutNode node) => !node.IsPlaceholder;
-
         // 勾選框的位置：方塊內、離左緣 CHECK_BOX_LEFT，垂直置中。
         private static RectangleF CheckBoxBounds(LayoutNode node)
         {
             var size = CascadeCheckBox.GlyphSize;
             return new RectangleF(
                 (float)Math.Round(node.Bounds.Left + CHECK_BOX_LEFT), (float)Math.Round(node.CenterY - size.Height / 2f), size.Width, size.Height);
-        }
-
-        /// <summary>
-        /// 在方塊內的最左邊畫系統外觀的三態勾選框：沒勾是空框，已勾但沒有全勾是 Mixed（橫線），子孫全勾是勾。
-        /// </summary>
-        private static void DrawCheckBox(Graphics g, LayoutNode node)
-        {
-            CascadeCheckBox.Draw(g, CheckBoxBounds(node), CascadeCheckBox.StateOf(node.IsChecked, node.IsFullyChecked));
         }
 
         // 和圓角一樣依原樹決定：隱藏沒勾的節點時，子節點全被濾掉的節點仍然有展開鈕。

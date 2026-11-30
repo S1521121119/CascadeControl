@@ -34,7 +34,7 @@
 | `Shift`／`Ctrl`／`Ctrl+Shift` + `↑`、`↓`、`Home`、`End` | 鍵盤多選，範圍限選取節點的可見兄弟：`Shift` 換成「錨點～目標」，`Ctrl+Shift` 把「錨點～目標」加進原本多選，`Ctrl` 只移動焦點並保留多選。一般方向鍵與數字跳轉會取消多選。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`、`HandleModifiedNavigation`）、`CascadeControl/Views/Diagram/CascadeDiagramView.MultiSelect.cs`（`ApplyKeyboardGesture`、`ResolveAnchor`） |
 | `Ctrl+Space` | 切換選取節點的多選狀態。 | `CascadeControl/Views/CascadeEditShortcuts.cs`、`CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`TryExecute`）、`CascadeControl/Views/Diagram/CascadeDiagramView.MultiSelect.cs`（`ToggleFocusedMark`） |
 | `←` | 退回上一層（選取父節點）。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`） |
-| `→` | 進入下一層子節點。若目前節點收合且 `StepIntoCollapsed` 為 `true`，先展開再進入。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`、`StepIn`）、`CascadeControl/Views/Diagram/CascadeDiagramView.Expansion.cs`（`SetExpanded`） |
+| `→` | 進入下一層子節點。若目前節點收合，先展開再進入。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`、`StepIn`）、`CascadeControl/Views/Diagram/CascadeDiagramView.Expansion.cs`（`SetExpanded`） |
 | `Space` | 展開或收合目前選取的節點；有多選時對全部多選節點（以第一個為準，統一設成相反狀態）。`WndProc` 會攔截中文輸入法開啟時的 `VK_PROCESSKEY` 並依掃描碼 `0x39` 還原為 `Keys.Space`。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`OnKeyDown`、`WndProc`、`ToggleSelected`）、`CascadeControl/Views/Diagram/CascadeDiagramView.Expansion.cs`（`SetExpanded`） |
 | `*`（主鍵盤或數字鍵盤乘號） | 展開選取節點（有多選時為全部多選節點）與其全部子孫。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`OnKeyDown`、`OnKeyPress`、`ExpandAllSelected`）、`CascadeControl/Views/Diagram/CascadeDiagramView.Expansion.cs`（`ExpandAll`） |
 | `0` 到 `9`（主鍵盤與數字鍵盤） | 僅在 **View > Show Index** 開啟時生效。依同層編號跳轉選取並清除多選，支援連續輸入多位數緩衝。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`OnKeyDown`、`TryGetDigit`、`JumpByDigit`、`ResetDigitJump`）、`CascadeControl/Views/Diagram/CascadeDiagramView.cs`（`ShowIndex`） |
@@ -101,7 +101,7 @@
 
 - `MindMap/MainForm.cs`、`MindMap/MainForm.Designer.cs`：主功能表（File、Edit、View）點擊與快捷鍵設定、外部拖放 CSV 開檔、未存檔關閉確認框、狀態列（節點數、層數、選取、縮放百分比）更新。
 - `MindMap/MindMapDiagramView.cs`：MindMap 專屬互動覆寫，包含左鍵點節點選取、`Tab` 插入子項、`Enter` 下方插入同層、`Ctrl+A` 全選，以及讓主功能表快捷鍵優先於基底編輯快捷鍵。
-- `CascadeControl/Views/Diagram/CascadeDiagramView.cs`：右鍵選單物件建立與事件掛載、檢視模式屬性（`ZoomFactor`、`ShowIndex`、`ShowChildCount`、`StepIntoCollapsed`）。
+- `CascadeControl/Views/Diagram/CascadeDiagramView.cs`：右鍵選單物件建立與事件掛載、檢視模式屬性（`ZoomFactor`、`ShowIndex`、`ShowChildCount`）。
 - `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`：畫布滑鼠事件（Hover、Click、DoubleClick、MouseDown、MouseMove、MouseUp、CaptureChanged）與鍵盤分派（方向鍵、`Space` 與中文輸入法 `WndProc` 修正、`*`、數字鍵跳轉、`Esc`、編輯快捷鍵派發）。
 - `CascadeControl/Views/Diagram/CascadeDiagramView.MultiSelect.cs`：框選多選、`Ctrl` + 點選切換、拖曳時邊緣自動捲動、全選與清除多選、多選與選取框繪製。
 - `CascadeControl/Views/Diagram/CascadeDiagramView.DragMove.cs`：左鍵拖曳搬移、`Ctrl` + 拖曳複製、拖曳中即時切換搬移與複製、落點判定（兄弟間隙、上下 20% 邊緣、目標子節點）、預覽與目標高亮相框繪製。

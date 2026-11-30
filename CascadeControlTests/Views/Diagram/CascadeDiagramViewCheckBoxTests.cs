@@ -92,7 +92,7 @@ namespace CascadeControlTests.Views.Diagram
         }
 
         [TestMethod]
-        public void PressOnCheckBox_ReleasedElsewhere_DoesNotToggle()
+        public void PressOnCheckBox_TogglesImmediately_EvenIfReleasedElsewhere()
         {
             using (var view = CreateView(out var tree))
             {
@@ -100,9 +100,10 @@ namespace CascadeControlTests.Views.Diagram
                 var start = PointOnCheckBox(view, a1);
 
                 view.Down(start);
-                view.Up(new Point(start.X + 200, start.Y));
+                Assert.IsTrue(view.CheckSet.IsChecked(a1), "按下就切換");
 
-                Assert.IsFalse(view.CheckSet.IsChecked(a1));
+                view.Up(new Point(start.X + 200, start.Y));
+                Assert.IsTrue(view.CheckSet.IsChecked(a1), "放開不再切換");
             }
         }
 

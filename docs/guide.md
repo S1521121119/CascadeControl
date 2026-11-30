@@ -567,7 +567,6 @@ standalone.SetTree(menu);
 | `ZoomIn()`／`ZoomOut()`／`ResetZoom()`／`FitToWindow()` | 依級距（20%…500%）放大縮小、回到 100%、縮放到整張圖放進視窗。選單操作以可視區中心為錨點；`Ctrl`+滾輪或按住右鍵+滾輪以游標為錨點 |
 | `AllowFreePan` | 是否允許按住 Shift + 左鍵拖曳或右鍵拖曳自由平移畫布，預設 `true`；圖比視窗小或已捲到盡頭時也能把節點移到畫面中央（至少保留一小塊圖面在視窗內），拖曳中按 Esc 還原。設為 `false` 時只能用捲軸移動 |
 | `ShowIndex` / `ShowChildCount` | 名稱前是否畫出 `<序號>`（補零到同層節點數的位數，並啟用數字鍵跳轉）；名稱後是否畫出 `(數量)`，`ShowChecks` 時是 `(勾選數/數量)`。兩者預設 false |
-| `StepIntoCollapsed` | 在收合 [+] 的節點上按 → 是否自動展開並進入下一層，預設 `true`；`false` 時要先按空白鍵展開 |
 | `MultiSelectedNodes` / `ClearMultiSelection()` / `MultiSelectionChanged` | 框選或 Ctrl+點選的多選節點（依圖上前序排列）、取消多選、多選改變後觸發；有多選時 `Copy()`／`CopyPath()` 的對象是多選的節點，`Paste()`／`PasteAsChild()` 的位置跟著多選 |
 | `Redraw()` | 重畫；在外部直接修改節點而未呼叫 `RefreshColumns` 或 `State.Refresh` 時呼叫 |
 | `GetNodeAt(clientLocation)` | 控制項上某一點的節點，已考慮捲動與縮放 |
@@ -592,7 +591,7 @@ standalone.SetTree(menu);
 | Ctrl + 空白 | 切換選取節點的多選狀態 |
 | Ctrl + G | 把選取（或多選）的節點收進新的父節點：新節點接在它們的最低共同祖先底下，並開啟編輯框取名，Enter 套用、Esc 撤銷整個群組（不留歷史）；群組與取名是同一個可復原的步驟。`ReadOnly` 為 `false` 時才有作用 |
 | ← | 退回上一層（同 `StepBack()`） |
-| → | 進入下一層，有記憶走記憶，否則第一個子節點（同 `StepForward()`）；收合 [+] 的節點先展開再進入（`StepIntoCollapsed` 為 `false` 時不動作，要先展開） |
+| → | 進入下一層，有記憶走記憶，否則第一個子節點（同 `StepForward()`）；收合 [+] 的節點先展開再進入 |
 | 空白 | 展開或收合選取的節點 |
 | Enter | 在選取的節點上觸發 `NodeActivated`（參數 `Node`、`Path`、`PathText`），用途和雙擊相同，由訂閱端決定 |
 | Esc | 取消多選與選取（記進復原歷史，Ctrl+Z 選回）；兩者都沒有時交給表單 |

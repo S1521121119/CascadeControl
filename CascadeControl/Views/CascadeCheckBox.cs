@@ -23,9 +23,9 @@ namespace CascadeControl.Views
         /// <summary>
         /// 由節點的勾選情形決定勾選框的狀態：未勾 → Unchecked，全勾 → Checked，其他已勾的情況 → Mixed。
         /// </summary>
-        public static CheckBoxState StateOf(bool isChecked, bool isFullyChecked, bool enabled = true, bool hot = false, bool pressed = false)
+        public static CheckBoxState StateOf(bool isChecked, bool isFullyChecked, bool enabled = true)
         {
-            var offset = !enabled ? 3 : pressed ? 2 : hot ? 1 : 0;
+            var offset = enabled ? 0 : 3;
             var baseState = !isChecked ? CheckBoxState.UncheckedNormal : isFullyChecked ? CheckBoxState.CheckedNormal : CheckBoxState.MixedNormal;
             return baseState + offset;
         }

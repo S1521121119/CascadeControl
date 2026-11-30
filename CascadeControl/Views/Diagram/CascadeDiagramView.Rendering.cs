@@ -138,7 +138,6 @@ namespace CascadeControl.Views.Diagram
 
             var size = _image.Image.Size;
             e.Graphics.DrawImage(_image.Image, new RectangleF(offset.X, offset.Y, size.Width * scale, size.Height * scale));
-            PaintHotCheckBox(e.Graphics);
             PaintMarks(e.Graphics);
             PaintDropZones(e.Graphics);
         }
