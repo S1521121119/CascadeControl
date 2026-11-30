@@ -20,6 +20,156 @@ namespace CascadeControlTests.Views.Diagram
     public class CascadeDiagramViewMultiSelectTests
     {
         [TestMethod]
+        public void ShiftDown_ExtendsRangeToSiblings_ShiftUpShrinks()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("A");
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                f.AssertMarks("A", "B", "C");
+                Assert.AreSame(f.Node("C"), f.View.SelectedNode);
+
+                f.View.PressKey(Keys.Shift | Keys.Up);
+                f.AssertMarks("A", "B");
+                Assert.AreSame(f.Node("B"), f.View.SelectedNode);
+            }
+        }
+
+        [TestMethod]
+        public void ShiftDown_DoesNotCrossParent()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("A > A1");
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                f.AssertMarks("A > A1", "A > A2");
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                f.AssertMarks("A > A1", "A > A2");
+                Assert.AreSame(f.Node("A > A2"), f.View.SelectedNode);
+            }
+        }
+
+        [TestMethod]
+        public void CtrlDown_MovesFocusOnly_CtrlSpaceToggles()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("A");
+                f.View.PressKey(Keys.Control | Keys.Down);
+                f.AssertMarks("A");
+                Assert.AreSame(f.Node("B"), f.View.SelectedNode);
+
+                Assert.IsTrue(f.Key(Keys.Control | Keys.Space));
+                f.AssertMarks("A", "B");
+                Assert.IsTrue(f.Key(Keys.Control | Keys.Space));
+                f.AssertMarks("A");
+            }
+        }
+
+        [TestMethod]
+        public void CtrlShiftEnd_AddsRangeKeepingMarks()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("A > A1");
+                f.CtrlClick("B");
+                f.AssertMarks("A > A1", "B");
+                f.Select("B");
+                f.View.PressKey(Keys.Control | Keys.Shift | Keys.End);
+                f.AssertMarks("A > A1", "B", "C");
+                Assert.AreSame(f.Node("C"), f.View.SelectedNode);
+            }
+        }
+
+        [TestMethod]
+        public void ShiftHomeEnd_AndPlainHomeEnd()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("B");
+                f.View.PressKey(Keys.Shift | Keys.Home);
+                f.AssertMarks("A", "B");
+                Assert.AreSame(f.Node("A"), f.View.SelectedNode);
+
+                f.View.PressKey(Keys.End);
+                f.AssertMarks();
+                Assert.AreSame(f.Node("C"), f.View.SelectedNode);
+
+                f.View.PressKey(Keys.Home);
+                Assert.AreSame(f.Node("A"), f.View.SelectedNode);
+
+                f.View.PressKey(Keys.Shift | Keys.End);
+                f.AssertMarks("A", "B", "C");
+            }
+        }
+
+        [TestMethod]
+        public void PlainArrow_ClearsMarks()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("A");
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                f.AssertMarks("A", "B");
+                f.View.PressKey(Keys.Down);
+                f.AssertMarks();
+                Assert.AreSame(f.Node("C"), f.View.SelectedNode);
+            }
+        }
+
+        [TestMethod]
+        public void CtrlClick_MovesAnchor_ShiftStartsFromClickedNode()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("A");
+                f.CtrlClick("C");
+                f.AssertMarks("A", "C");
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                f.AssertMarks("B", "C");
+                Assert.AreSame(f.Node("B"), f.View.SelectedNode);
+            }
+        }
+
+        [TestMethod]
+        public void ShiftDown_AnchorNotSibling_StartsFromSelectedNode()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("B");
+                f.CtrlClick("A > A1");
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                f.AssertMarks("B", "C");
+            }
+        }
+
+        [TestMethod]
+        public void Escape_ThenShiftDown_ReselectsWithoutMultiSelect()
+        {
+            using (var f = new Fixture())
+            {
+                f.Select("B");
+                Assert.IsTrue(f.Key(Keys.Escape));
+                f.View.PressKey(Keys.Shift | Keys.Down);
+                Assert.AreSame(f.Node("B"), f.View.SelectedNode);
+                f.AssertMarks();
+            }
+        }
+
+        [TestMethod]
+        public void ShiftAndCtrlArrows_AreInputKeys()
+        {
+            using (var f = new Fixture())
+            {
+                Assert.IsTrue(f.View.InputKey(Keys.Shift | Keys.Down));
+                Assert.IsTrue(f.View.InputKey(Keys.Control | Keys.Shift | Keys.Up));
+                Assert.IsTrue(f.View.InputKey(Keys.Shift | Keys.End));
+                Assert.IsTrue(f.View.InputKey(Keys.Home));
+            }
+        }
+
+        [TestMethod]
         public void Escape_ThenArrow_ReselectsLastNode()
         {
             using (var f = new Fixture())
@@ -824,6 +974,8 @@ namespace CascadeControlTests.Views.Diagram
             }
 
             public void PressKey(Keys key) => OnKeyDown(new KeyEventArgs(key));
+
+            public bool InputKey(Keys key) => IsInputKey(key);
 
             public void DragTo(Point location) => OnMouseMove(new MouseEventArgs(MouseButtons.Left, 0, location.X, location.Y, 0));
 

@@ -1,5 +1,6 @@
 ﻿using CascadeControl.State;
 using CascadeControl.Trees;
+using CascadeControl.Views.Columns;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -99,7 +100,12 @@ namespace CascadeControl.Views.Diagram
             var node = GetNodeAt(e.Location);
             if (node == null) return;
 
-            if (e.Button == MouseButtons.Left) ClearMultiSelection();
+            if (e.Button == MouseButtons.Left)
+            {
+                ClearMultiSelection();
+                _anchorNode = node;
+            }
+
             OnNodeMouseClick(CreateMouseEventArgs(node, e));
         }
 
@@ -169,6 +175,9 @@ namespace CascadeControl.Views.Diagram
                     return true;
             }
 
+            // Shift／Ctrl 加 ↑↓ Home End 是鍵盤多選，不讓表單拿去切換焦點。
+            if (IsSiblingNavigationKey(keyData & ~(Keys.Shift | Keys.Control))) return true;
+
             return base.IsInputKey(keyData);
         }
 
@@ -176,6 +185,7 @@ namespace CascadeControl.Views.Diagram
         /// ↑↓ 在圖上看得到的同一層節點之間移動（可以跨父節點）；← 退回上一層、→ 進入下一層（記憶與 <see cref="State"/> 共用）；
         /// 空白鍵展開或收合選取的節點，<see cref="ShowChecks"/> 為 true 時葉節點改為切換勾選；* 展開選取節點與其全部子孫；摺疊選取節點與其全部子孫/ <see cref="ShowIndex"/> 為 true 時，數字鍵在同層兄弟之間依編號跳轉；
         /// 取消選取後（Esc 或點空白處）方向鍵先選回最後選取的節點，不另外移動。
+        /// ↑↓←→、Home、End 取消多選；Shift／Ctrl／Ctrl+Shift 加 ↑↓ Home End 是鍵盤多選，範圍限選取節點的兄弟（見 <see cref="MultiSelectedNodes"/>）；Ctrl+Space 切換選取節點的多選狀態。
         /// Enter 在選取的節點上觸發 <see cref="NodeActivated"/>。改的是 <see cref="State"/> 的選取，所以共享狀態的檢視一起動。
         /// </summary>
         /// <param name="e">按鍵資料。</param>
@@ -185,6 +195,16 @@ namespace CascadeControl.Views.Diagram
             if (_move != null && _move.Dragged && e.KeyCode == Keys.ControlKey)
             {
                 UpdateMoveDropTarget(_move.LastClient);
+                return;
+            }
+
+            if (!e.Handled && (e.Control || e.Shift) && !e.Alt && IsSiblingNavigationKey(e.KeyCode))
+            {
+                ResetDigitJump();
+                HandleModifiedNavigation(e.KeyCode, e.Control, e.Shift);
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                EnsureVisible(SelectedMenuNode);
                 return;
             }
 
@@ -218,10 +238,15 @@ namespace CascadeControl.Views.Diagram
 
             switch (e.KeyCode)
             {
-                case Keys.Up: ResetDigitJump(); if (!TryReselectLast()) MoveVertical(-1); break;
-                case Keys.Down: ResetDigitJump(); if (!TryReselectLast()) MoveVertical(1); break;
-                case Keys.Left: ResetDigitJump(); if (!TryReselectLast()) _state.StepBack(); break;
-                case Keys.Right: ResetDigitJump(); if (!TryReselectLast()) StepIn(); break;
+                case Keys.Up: ResetDigitJump(); ClearMultiSelection(); if (!TryReselectLast()) MoveVertical(-1); break;
+                case Keys.Down: ResetDigitJump(); ClearMultiSelection(); if (!TryReselectLast()) MoveVertical(1); break;
+                case Keys.Left: ResetDigitJump(); ClearMultiSelection(); if (!TryReselectLast()) _state.StepBack(); break;
+                case Keys.Right: ResetDigitJump(); ClearMultiSelection(); if (!TryReselectLast()) StepIn(); break;
+                case Keys.Home:
+                case Keys.End:
+                    ResetDigitJump();
+                    if (TryGetSiblingTarget(e.KeyCode, out var edge)) ApplyKeyboardGesture(edge, SelectionGesture.Plain);
+                    break;
                 case Keys.Space: ResetDigitJump(); ToggleSelected(); break;
                 case Keys.Enter: ResetDigitJump(); ActivateSelected(); break;
                 default: return;
@@ -298,7 +323,7 @@ namespace CascadeControl.Views.Diagram
         /// 其他時候編輯快捷鍵查 <see cref="CascadeEditShortcuts"/>，對象是 <see cref="SelectedNode"/>；唯讀時不攔會改樹的指令。
         /// </summary>
         /// <remarks>
-        /// Esc 取消多選與選取的節點（取消選取記進復原歷史，Ctrl+Z 選回）；都沒有時不攔，Ctrl+A 與勾選也不攔（屬於 <see cref="Columns.CascadeColumnsView"/>）。
+        /// Esc 取消多選與選取的節點（取消選取記進復原歷史，Ctrl+Z 選回）；都沒有時不攔。Ctrl+Space 切換選取節點的多選狀態；Ctrl+A 不攔（屬於 <see cref="Columns.CascadeColumnsView"/>）。
         /// Ctrl+加號／Ctrl+減號（主鍵盤與數字鍵盤）放大與縮小。
         /// 不攔的按鍵照常交給表單（例如選單快捷鍵、Esc 的 CancelButton）。
         /// </remarks>
@@ -393,6 +418,7 @@ namespace CascadeControl.Views.Diagram
                 case CascadeEditCommand.PasteBefore: Paste(before: true); return true;
                 case CascadeEditCommand.PasteAsChild: PasteAsChild(); return true;
                 case CascadeEditCommand.Delete: Delete(); return true;
+                case CascadeEditCommand.ToggleCheck: ToggleFocusedMark(); return true;
                 case CascadeEditCommand.Rename: BeginRename(); return true;
                 case CascadeEditCommand.Insert: BeginInsert(before: false); return true;
                 case CascadeEditCommand.InsertBefore: BeginInsert(before: true); return true;
@@ -402,6 +428,21 @@ namespace CascadeControl.Views.Diagram
         }
 
         private MenuNode SelectedMenuNode => _state.SelectedNode as MenuNode;
+
+        private static bool IsSiblingNavigationKey(Keys key) => key == Keys.Up || key == Keys.Down || key == Keys.Home || key == Keys.End;
+
+        // Shift／Ctrl／Ctrl+Shift 加 ↑↓ Home End：鍵盤多選，目標限選取節點畫出來的兄弟。
+        // 沒有選取（或選取沒畫在圖上）時，退化成一般的 ↑↓（包含選回剛取消的節點）。
+        private void HandleModifiedNavigation(Keys key, bool control, bool shift)
+        {
+            if (TryGetSiblingTarget(key, out var target))
+            {
+                ApplyKeyboardGesture(target, control && shift ? SelectionGesture.AddRange : shift ? SelectionGesture.Range : SelectionGesture.FocusOnly);
+                return;
+            }
+
+            if (!TryReselectLast()) MoveVertical(key == Keys.Up || key == Keys.Home ? -1 : 1);
+        }
 
         // 取消選取後（點空白處或 Esc），方向鍵先選回剛剛取消的節點，不另外移動；節點已不在樹裡時回傳 false，照原本的規則走。
         private bool TryReselectLast()

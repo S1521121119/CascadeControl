@@ -52,8 +52,8 @@ namespace CascadeControlTests.Views.Diagram
             {
                 f.Select("B");
 
-                // Ctrl+A、Ctrl+Space 是 Columns 的多選與勾選（Esc 取消選取，見 MultiSelectTests）。
-                foreach (var keys in new[] { Keys.Control | Keys.A, Keys.Control | Keys.Space })
+                // Ctrl+A 是 Columns 的全選（Ctrl+Space 切換多選、Esc 取消選取，見 MultiSelectTests）。
+                foreach (var keys in new[] { Keys.Control | Keys.A })
                 {
                     Assert.IsFalse(f.Key(keys), keys.ToString());
                 }

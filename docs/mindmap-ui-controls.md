@@ -30,6 +30,9 @@
 | 按鍵 | UI 行為 | 所在 `.cs` 檔案 |
 | :--- | :--- | :--- |
 | `↑`、`↓` | 在畫面上可見的同一層節點間上下移動（可跨父節點，略過收合與隱藏節點；未選取時選第一個可見節點），並自動捲動至可見範圍。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`、`MoveVertical`）、`CascadeControl/Views/Diagram/CascadeDiagramView.Rendering.cs`（`EnsureVisible`） |
+| `Home`、`End` | 選同一層第一個／最後一個可見兄弟節點並清除多選。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`OnKeyDown`、`TryGetSiblingTarget`） |
+| `Shift`／`Ctrl`／`Ctrl+Shift` + `↑`、`↓`、`Home`、`End` | 鍵盤多選，範圍限選取節點的可見兄弟：`Shift` 換成「錨點～目標」，`Ctrl+Shift` 把「錨點～目標」加進原本多選，`Ctrl` 只移動焦點並保留多選。一般方向鍵與數字跳轉會取消多選。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`、`HandleModifiedNavigation`）、`CascadeControl/Views/Diagram/CascadeDiagramView.MultiSelect.cs`（`ApplyKeyboardGesture`、`ResolveAnchor`） |
+| `Ctrl+Space` | 切換選取節點的多選狀態。 | `CascadeControl/Views/CascadeEditShortcuts.cs`、`CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`TryExecute`）、`CascadeControl/Views/Diagram/CascadeDiagramView.MultiSelect.cs`（`ToggleFocusedMark`） |
 | `←` | 退回上一層（選取父節點）。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`） |
 | `→` | 進入下一層子節點。若目前節點收合且 `StepIntoCollapsed` 為 `true`，先展開再進入。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`IsInputKey`、`OnKeyDown`、`StepIn`）、`CascadeControl/Views/Diagram/CascadeDiagramView.Expansion.cs`（`SetExpanded`） |
 | `Space` | 展開或收合目前選取的節點；有多選時對全部多選節點（以第一個為準，統一設成相反狀態）。`WndProc` 會攔截中文輸入法開啟時的 `VK_PROCESSKEY` 並依掃描碼 `0x39` 還原為 `Keys.Space`。 | `CascadeControl/Views/Diagram/CascadeDiagramView.Input.cs`（`OnKeyDown`、`WndProc`、`ToggleSelected`）、`CascadeControl/Views/Diagram/CascadeDiagramView.Expansion.cs`（`SetExpanded`） |

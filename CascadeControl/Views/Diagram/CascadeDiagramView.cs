@@ -418,7 +418,11 @@ namespace CascadeControl.Views.Diagram
                 CancelPendingCut(redraw: false);
             }
 
-            if (kind == CascadeStateInvalidation.Reset) _lastSelectedNode = null;
+            if (kind == CascadeStateInvalidation.Reset)
+            {
+                _lastSelectedNode = null;
+                _anchorNode = null;
+            }
         }
 
         /// <inheritdoc />
@@ -431,6 +435,7 @@ namespace CascadeControl.Views.Diagram
         private void State_SelectedPathChanged(object sender, CascadeNodeEventArgs e)
         {
             if (SelectedMenuNode != null) _lastSelectedNode = SelectedMenuNode;
+            if (!_movingFocus) _anchorNode = SelectedMenuNode;
             RevealSelection();
             Redraw();
             EnsureVisible(SelectedMenuNode);

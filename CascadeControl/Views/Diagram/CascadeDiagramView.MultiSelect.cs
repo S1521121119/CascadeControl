@@ -1,4 +1,5 @@
 ﻿using CascadeControl.Trees;
+using CascadeControl.Views.Columns;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -17,6 +18,12 @@ namespace CascadeControl.Views.Diagram
         // 左鍵按下後、放開前的多選手勢；沒有時為 null。
         private MarkPress _press;
 
+        // Shift 範圍選取的起點。一般導覽（點選、方向鍵、跳轉）與 Ctrl 切換會把它移到該節點，Shift 系列與只移焦點不動它。
+        private MenuNode _anchorNode;
+
+        // 鍵盤只移焦點（Shift／Ctrl 方向鍵）時為 true，此時 State 的選取改變不拿來更新錨點。
+        private bool _movingFocus;
+
         /// <summary>
         /// 多選的節點，依圖上的前序排列（父節點在子節點之前）；沒有多選時為空集合。
         /// </summary>
@@ -27,6 +34,19 @@ namespace CascadeControl.Views.Diagram
         /// 所以選了一個節點再 Ctrl+點另一個，兩個都會多選。Ctrl+點選不觸發 <see cref="NodeMouseClick"/>，也不改選取。
         /// 不按 Ctrl 點節點或空白處、按 Esc 取消多選；被收合、隱藏或不在範圍內而沒畫出來的節點自動移出多選。
         /// </para>
+        /// <para>
+        /// 鍵盤多選比照 <see cref="Columns.CascadeColumnsView"/>，但範圍只在選取節點畫出來的兄弟節點之間。
+        /// 焦點是 <see cref="State"/> 的選取節點，錨點是 Shift 範圍選取的起點。
+        /// </para>
+        /// <list type="table">
+        /// <listheader><term>操作</term><description>多選／焦點／錨點</description></listheader>
+        /// <item><term>↑↓←→、數字跳轉、Home End</term><description>清除／移到該項／移到該項</description></item>
+        /// <item><term>Ctrl+點選</term><description>切換該項，其他保留（第一次時原本選取的節點也算進去）／不變／移到該項</description></item>
+        /// <item><term>Shift+↑↓ Home End</term><description>換成「錨點～該項」／移到該項／不動</description></item>
+        /// <item><term>Ctrl+Shift+↑↓ Home End</term><description>把「錨點～該項」加進原本的多選／移到該項／不動</description></item>
+        /// <item><term>Ctrl+↑↓ Home End</term><description>不變（原本只有選取時，它留下來變成多選）／移到該項／不動</description></item>
+        /// <item><term>Ctrl+Space</term><description>切換焦點節點／不動／移到焦點節點</description></item>
+        /// </list>
         /// <para>
         /// 有多選時，<see cref="Copy"/> 複製多選的節點（父節點也在多選裡的子孫不重複複製），<see cref="CopyPath"/> 複製每個多選節點的路徑；
         /// <see cref="Cut"/>、<see cref="Delete"/> 剪下或刪除多選的節點（可以屬於不同的父節點，一次復原全部回來）；
@@ -85,8 +105,114 @@ namespace CascadeControl.Views.Diagram
         // Ctrl+點選：加入，或連同多選的子孫一起取消。以 SeedMarks 為起點。
         private void ToggleMark(MenuNode node)
         {
+            _anchorNode = node;
             var marks = SeedMarks();
             SetMarks(marks.Contains(node) ? marks.Where(mark => !IsSelfOrAncestor(node, mark)) : marks.Concat(new[] { node }));
+        }
+
+        // Ctrl+Space：切換焦點節點的多選狀態；選取的節點沒畫在圖上時不動作。
+        private void ToggleFocusedMark()
+        {
+            var selected = SelectedMenuNode;
+            if (selected == null || FindImageNode(selected) == null) return;
+
+            ToggleMark(selected);
+        }
+
+        // 圖上畫出來的兄弟節點（排除編輯中的暫位節點），依前序排列。
+        private List<MenuNode> DrawnSiblings(MenuNode node)
+        {
+            var siblings = node?.Parent?.Children ?? Tree?.Root.Children;
+            if (siblings == null) return new List<MenuNode>();
+
+            var placeholder = _edit?.Placeholder?.Node;
+            return siblings.Where(child => FindImageNode(child) != null && !ReferenceEquals(child, placeholder)).ToList();
+        }
+
+        // 範圍選取的起點：錨點是目標畫出來的兄弟就用它；否則用選取的節點（它是兄弟時）；都不是就用目標本身。
+        private MenuNode ResolveAnchor(MenuNode target)
+        {
+            var drawn = DrawnSiblings(target);
+            if (_anchorNode != null && drawn.Contains(_anchorNode)) return _anchorNode;
+
+            var selected = SelectedMenuNode;
+            return selected != null && drawn.Contains(selected) ? selected : target;
+        }
+
+        // 鍵盤範圍選取的目標：選取節點畫出來的兄弟中的上一個、下一個、第一個或最後一個，到頭不動；沒有選取或選取沒畫出來時回傳 false。
+        private bool TryGetSiblingTarget(Keys key, out MenuNode target)
+        {
+            target = null;
+            var selected = SelectedMenuNode;
+            if (selected == null || FindImageNode(selected) == null) return false;
+
+            var drawn = DrawnSiblings(selected);
+            var index = drawn.IndexOf(selected);
+            if (index < 0) return false;
+
+            switch (key)
+            {
+                case Keys.Up: index = Math.Max(0, index - 1); break;
+                case Keys.Down: index = Math.Min(drawn.Count - 1, index + 1); break;
+                case Keys.Home: index = 0; break;
+                case Keys.End: index = drawn.Count - 1; break;
+                default: return false;
+            }
+
+            target = drawn[index];
+            return true;
+        }
+
+        // 依手勢更新多選、焦點與錨點，見 MultiSelectedNodes 的表。
+        private void ApplyKeyboardGesture(MenuNode target, SelectionGesture gesture)
+        {
+            switch (gesture)
+            {
+                case SelectionGesture.Plain:
+                    ClearMultiSelection();
+                    _state.TrySelectNode(target);
+                    _anchorNode = target;
+                    return;
+
+                case SelectionGesture.Range:
+                case SelectionGesture.AddRange:
+                    {
+                        // 先算錨點與起始多選再改任何狀態。
+                        var anchor = ResolveAnchor(target);
+                        var marks = gesture == SelectionGesture.AddRange ? SeedMarks() : new List<MenuNode>();
+                        var drawn = DrawnSiblings(target);
+                        var from = drawn.IndexOf(anchor);
+                        var to = drawn.IndexOf(target);
+                        for (var i = Math.Min(from, to); i <= Math.Max(from, to); i++)
+                        {
+                            if (!marks.Contains(drawn[i])) marks.Add(drawn[i]);
+                        }
+
+                        _anchorNode = anchor;
+                        SetMarks(marks);
+                        MoveFocus(target);
+                        return;
+                    }
+
+                case SelectionGesture.FocusOnly:
+                    if (_marks.Count == 0) SetMarks(SeedMarks());
+                    MoveFocus(target);
+                    return;
+            }
+        }
+
+        // 只把焦點（State 的選取）移到節點，錨點不動。
+        private void MoveFocus(MenuNode node)
+        {
+            _movingFocus = true;
+            try
+            {
+                _state.TrySelectNode(node);
+            }
+            finally
+            {
+                _movingFocus = false;
+            }
         }
 
         // Ctrl 手勢的起點：有多選就是多選；沒有時是畫在圖上的選取節點（它本來就畫成選取色），和 Columns 的 SeedMarks 一樣。
