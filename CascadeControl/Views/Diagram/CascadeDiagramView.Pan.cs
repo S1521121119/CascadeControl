@@ -193,6 +193,7 @@ namespace CascadeControl.Views.Diagram
                 _swallowClick = false;
                 _suppressContextMenu = true;
                 _contextMenuNode = null;
+                _contextMenuOnBlank = false;
                 EndPan(restore: false, cursorLocation: e.Location);
                 return true;
             }

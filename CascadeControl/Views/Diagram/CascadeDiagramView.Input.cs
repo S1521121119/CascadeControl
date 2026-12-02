@@ -85,6 +85,7 @@ namespace CascadeControl.Views.Diagram
 
             // 右鍵功能表接著開啟，對象是被點的節點；點在空白處時是選取的節點。
             _contextMenuNode = e.Button == MouseButtons.Right ? GetNodeAt(e.Location) : null;
+            _contextMenuOnBlank = e.Button == MouseButtons.Right && _contextMenuNode == null && GetExpanderAt(e.Location) == null;
 
             // 展開鈕交給點擊處理；其他左鍵按壓可能是框選或 Ctrl+點選（見 MultiSelectedNodes）。
             _press = null;

@@ -11,6 +11,9 @@ namespace CascadeControl.Views.Diagram
     {
         // 右鍵按下時點到的節點；點在空白處、用鍵盤開啟或功能表關閉後為 null。
         private MenuNode _contextMenuNode;
+
+        // 右鍵按在空白處（不在節點方塊或展開鈕上）時為 true；用鍵盤開啟或功能表關閉後為 false。
+        private bool _contextMenuOnBlank;
         private MenuNode _lastSelectedNode;
 
         private const string DEFAULT_PATH_SEPARATOR = "/";
@@ -48,11 +51,22 @@ namespace CascadeControl.Views.Diagram
             displayMenu.DropDownItems.Add(CreateCommand("縮小", ZoomOut, ZoomPercent > ZoomSteps[0], "Ctrl + -"));
             items.Add(displayMenu);
 
+            // 另存圖片只在空白處按右鍵時列出。
+            if (_contextMenuOnBlank)
+            {
+                items.Add(new ToolStripSeparator());
+                items.Add(CreateCommand("另存圖片...", () => RunMenuAction(SaveImageAs), CanSaveImage));
+            }
+
             // 清空項目後 ContextMenuStrip 會預設取消開啟，要明確允許。
             e.Cancel = false;
         }
 
-        private void ContextMenu_Closed(object sender, ToolStripDropDownClosedEventArgs e) => _contextMenuNode = null;
+        private void ContextMenu_Closed(object sender, ToolStripDropDownClosedEventArgs e)
+        {
+            _contextMenuNode = null;
+            _contextMenuOnBlank = false;
+        }
 
         // 復原、重做 ｜ 插入、建立子節點、重新命名、群組 ｜ 複製、複製(路徑)、剪下、貼上 ｜ 刪除 ｜（顯示設定）。每一組以分隔線結尾，沒有編輯項目時不加。
         private void AddEditItems(ToolStripItemCollection items, MenuNode target)

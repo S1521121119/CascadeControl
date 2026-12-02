@@ -41,6 +41,7 @@ namespace MindMap
             diagramView1.State.TreeEdited += State_TreeEdited;
             CheckState.CheckedChanged += CheckState_CheckedChanged;
             diagramView1.DrawSettingsChanged += (sender, e) => UpdateZoomStatus();
+            diagramView1.SaveImageDialogOpening += DiagramView1_SaveImageDialogOpening;
             EnableFileDrop(this);
 
             if (!string.IsNullOrEmpty(startupPath) && File.Exists(startupPath)) OpenFile(startupPath);
@@ -121,7 +122,7 @@ namespace MindMap
             var filePath = _filePath;
             if (saveAs || filePath == null)
             {
-                using (var dialog = new SaveFileDialog { Filter = FILE_FILTER, FileName = Path.GetFileName(filePath ?? $"MindMap_{DateTime.Now:yyyy-MM-dd_HHmmss}.csv") })
+                using (var dialog = new SaveFileDialog { Filter = FILE_FILTER, FileName = DefaultSaveFileName() })
                 {
                     if (dialog.ShowDialog(this) != DialogResult.OK) return false;
                     filePath = dialog.FileName;
@@ -144,6 +145,14 @@ namespace MindMap
             UpdateTitle();
             return true;
         }
+
+        /// <summary>
+        /// 另存對話框預設的檔名：已存過檔時是目前的檔名，新文件是帶時間的 MindMap_yyyy-MM-dd_HHmmss.csv。
+        /// </summary>
+        private string DefaultSaveFileName() => Path.GetFileName(_filePath ?? $"MindMap_{DateTime.Now:yyyy-MM-dd_HHmmss}.csv");
+
+        // 圖上「另存圖片」的預設檔名和 File > Save As 相同（副檔名由圖依格式換掉）。
+        private void DiagramView1_SaveImageDialogOpening(object sender, CascadeSaveImageEventArgs e) => e.FileName = DefaultSaveFileName();
 
         /// <summary>
         /// 有未存的變更時詢問是否存檔。

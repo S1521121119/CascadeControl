@@ -81,6 +81,10 @@
     <Compile Include="Views\Diagram\CascadeDiagramView.Rendering.cs">
       <DependentUpon>CascadeDiagramView.cs</DependentUpon>
     </Compile>
+    <Compile Include="Views\Diagram\CascadeDiagramView.SaveImage.cs">
+      <DependentUpon>CascadeDiagramView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Diagram\CascadeSaveImageEventArgs.cs" />
     <Compile Include="State\CascadeCheckableState.cs" />
     <Compile Include="State\CascadeEditAction.cs" />
     <Compile Include="State\CascadeNavigator.cs" />
