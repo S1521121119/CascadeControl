@@ -41,6 +41,7 @@ namespace CascadeControl.Views
 
         // 以 13×13 的格子設計（系統勾選框在 96 DPI 的大小），再依 bounds 縮放。
         private const float DESIGN_SIZE = 13f;
+
         private const float CORNER_RADIUS = 2.5f;
 
         private static readonly Color NORMAL_BORDER = Color.FromArgb(0x62, 0x62, 0x62);

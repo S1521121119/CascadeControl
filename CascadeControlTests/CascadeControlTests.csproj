@@ -75,6 +75,7 @@
     <Compile Include="Trees\TestTrees.cs" />
     <Compile Include="Trees\Csv\MenuTreeCsvFileTests.cs" />
     <Compile Include="Trees\Csv\MenuTreeCsvTextTests.cs" />
+    <Compile Include="Trees\Text\MenuTreeTextTests.cs" />
     <Compile Include="Graphs\TestGraphs.cs" />
     <Compile Include="Graphs\MenuEdgeTests.cs" />
     <Compile Include="Graphs\MenuGraphNodeTests.cs" />

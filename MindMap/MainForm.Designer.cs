@@ -61,6 +61,10 @@
             this.mnuToolsConvert = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuToolsConvertToNote = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuToolsConvertToTask = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuToolsExport = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuToolsImport = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuToolsExportImage = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuToolsExportTree = new System.Windows.Forms.ToolStripMenuItem();
             this.ssStatus = new System.Windows.Forms.StatusStrip();
             this.lblTreeInfo = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblZoom = new System.Windows.Forms.ToolStripStatusLabel();
@@ -321,7 +325,9 @@
             // mnuTools
             // 
             this.mnuTools.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.mnuToolsConvert});
+            this.mnuToolsConvert,
+            this.mnuToolsImport,
+            this.mnuToolsExport});
             this.mnuTools.Name = "mnuTools";
             this.mnuTools.Size = new System.Drawing.Size(69, 28);
             this.mnuTools.Text = "&Tools";
@@ -349,6 +355,36 @@
             this.mnuToolsConvertToTask.Size = new System.Drawing.Size(180, 34);
             this.mnuToolsConvertToTask.Text = "To &Task";
             this.mnuToolsConvertToTask.Click += new System.EventHandler(this.MnuToolsConvertToTask_Click);
+            // 
+            // mnuToolsImport
+            // 
+            this.mnuToolsImport.Name = "mnuToolsImport";
+            this.mnuToolsImport.Size = new System.Drawing.Size(180, 34);
+            this.mnuToolsImport.Text = "&Import...";
+            this.mnuToolsImport.Click += new System.EventHandler(this.MnuToolsImport_Click);
+            // 
+            // mnuToolsExport
+            // 
+            this.mnuToolsExport.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.mnuToolsExportImage,
+            this.mnuToolsExportTree});
+            this.mnuToolsExport.Name = "mnuToolsExport";
+            this.mnuToolsExport.Size = new System.Drawing.Size(180, 34);
+            this.mnuToolsExport.Text = "&Export";
+            // 
+            // mnuToolsExportImage
+            // 
+            this.mnuToolsExportImage.Name = "mnuToolsExportImage";
+            this.mnuToolsExportImage.Size = new System.Drawing.Size(200, 34);
+            this.mnuToolsExportImage.Text = "&Image (.png)...";
+            this.mnuToolsExportImage.Click += new System.EventHandler(this.MnuToolsExportImage_Click);
+            // 
+            // mnuToolsExportTree
+            // 
+            this.mnuToolsExportTree.Name = "mnuToolsExportTree";
+            this.mnuToolsExportTree.Size = new System.Drawing.Size(200, 34);
+            this.mnuToolsExportTree.Text = "&Tree (.txt)...";
+            this.mnuToolsExportTree.Click += new System.EventHandler(this.MnuToolsExportTree_Click);
             // 
             // ssStatus
             // 
@@ -451,5 +487,9 @@
         private System.Windows.Forms.ToolStripMenuItem mnuToolsConvert;
         private System.Windows.Forms.ToolStripMenuItem mnuToolsConvertToNote;
         private System.Windows.Forms.ToolStripMenuItem mnuToolsConvertToTask;
+        private System.Windows.Forms.ToolStripMenuItem mnuToolsImport;
+        private System.Windows.Forms.ToolStripMenuItem mnuToolsExport;
+        private System.Windows.Forms.ToolStripMenuItem mnuToolsExportImage;
+        private System.Windows.Forms.ToolStripMenuItem mnuToolsExportTree;
     }
 }

@@ -1,6 +1,7 @@
-﻿using CascadeControl.Trees;
+using CascadeControl.Trees;
 using System;
 using System.ComponentModel;
+using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -48,13 +49,33 @@ namespace CascadeControl.Views.Diagram
             if (string.IsNullOrEmpty(filePath)) throw new ArgumentException("必須指定存檔路徑。", nameof(filePath));
 
             var format = string.Equals(Path.GetExtension(filePath), ".bmp", StringComparison.OrdinalIgnoreCase) ? ImageFormat.Bmp : ImageFormat.Png;
-            var checkSet = DisplayedCheckSet;
-            var isChecked = checkSet == null ? (Func<MenuNode, bool>)null : checkSet.IsChecked;
 
-            using (var image = TreeDrawer.RenderImageWithPlaceholder(_state.Tree, Font, isChecked, _uncheckedDisplay, null, IsExpanded, null, null, _zoomFactor, _showIndex, _showChildCount))
+            using (var image = RenderFullImage())
             {
                 image.Image.Save(filePath, format);
             }
+        }
+
+        /// <summary>
+        /// 畫出和 <see cref="SaveImage"/> 相同的整張圖。
+        /// </summary>
+        /// <returns>圖；用完要 Dispose。沒有樹時為 null。</returns>
+        public Bitmap CreateImage()
+        {
+            if (!CanSaveImage) return null;
+
+            using (var image = RenderFullImage())
+            {
+                return new Bitmap(image.Image);
+            }
+        }
+
+        private TreeImage RenderFullImage()
+        {
+            var checkSet = DisplayedCheckSet;
+            var isChecked = checkSet == null ? (Func<MenuNode, bool>)null : checkSet.IsChecked;
+
+            return TreeDrawer.RenderImageWithPlaceholder(_state.Tree, Font, isChecked, _uncheckedDisplay, null, IsExpanded, null, null, _zoomFactor, _showIndex, _showChildCount);
         }
 
         /// <summary>

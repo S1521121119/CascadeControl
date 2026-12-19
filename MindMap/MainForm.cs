@@ -1,6 +1,7 @@
 ﻿using CascadeControl.State;
 using CascadeControl.Trees;
 using CascadeControl.Trees.Csv;
+using CascadeControl.Trees.Text;
 using CascadeControl.Views.Diagram;
 using MindMap.Dialogs;
 using System;
@@ -48,7 +49,6 @@ namespace MindMap
             else NewDocument(DocumentMode.Note);
 
             UpdateZoomStatus();
-            UpdateVisibleStatus();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -85,6 +85,15 @@ namespace MindMap
             var tree = MenuTreeCsvFile.Load(filePath, out IList<string> warnings);
             if (warnings.Count > 0)
                 MessageBox.Show(this, string.Join(Environment.NewLine, warnings), "Open", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+            LoadDocument(tree, filePath);
+        }
+
+        // 載入 CSV 讀出的樹；filePath 為 null 時是還沒存檔的新文件。
+        private void LoadDocument(MenuTree tree, string filePath)
+        {
+            // 空檔案也至少要有一個根節點。
+            if (tree.IsEmpty) tree.AddPath(NOTE_ROOT_NAME);
 
             // 每個節點都有勾選標記才是 Task Mode；否則是 Note Mode，名稱原樣保留。
             if (MenuCheckMarks.TryRemoveMarks(tree, out var plainTree, out var checks)) LoadTree(plainTree, filePath, DocumentMode.Task, checks);
@@ -131,8 +140,7 @@ namespace MindMap
 
             try
             {
-                var tree = _mode == DocumentMode.Task ? MenuCheckMarks.AddMarks(CheckState.CheckSet) : diagramView1.Tree;
-                MenuTreeCsvFile.Save(tree, filePath);
+                MenuTreeCsvFile.Save(DocumentTree(), filePath);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
@@ -145,6 +153,9 @@ namespace MindMap
             UpdateTitle();
             return true;
         }
+
+        // 要寫出的樹；Task Mode 會加上勾選標記。
+        private MenuTree DocumentTree() => _mode == DocumentMode.Task ? MenuCheckMarks.AddMarks(CheckState.CheckSet) : diagramView1.Tree;
 
         /// <summary>
         /// 另存對話框預設的檔名：已存過檔時是目前的檔名，新文件是帶時間的 MindMap_yyyy-MM-dd_HHmmss.csv。
@@ -179,6 +190,13 @@ namespace MindMap
 
         private void State_TreeEdited(object sender, CascadeTreeEditedEventArgs e)
         {
+            // 全部刪光時補一個根節點；在同一組歷史步驟裡，復原時一起還原。
+            if ((e.Action == CascadeEditAction.Delete || e.Action == CascadeEditAction.Cut) && diagramView1.Tree.IsEmpty)
+            {
+                diagramView1.State.InsertNode(diagramView1.Tree.Root, 0, _mode == DocumentMode.Task ? TASK_ROOT_NAME : NOTE_ROOT_NAME);
+                return;
+            }
+
             _dirty = true;
             UpdateTitle();
             UpdateTreeStatus();
@@ -264,12 +282,6 @@ namespace MindMap
         {
             lblZoom.Text = $"{diagramView1.ZoomPercent}%";
         }
-        private void UpdateVisibleStatus()
-        {
-            diagramView1.ShowChildCount = true;
-
-        }
-
 
         #endregion 狀態列
 
@@ -372,6 +384,7 @@ namespace MindMap
         {
             mnuToolsConvertToNote.Enabled = _mode != DocumentMode.Note;
             mnuToolsConvertToTask.Enabled = _mode != DocumentMode.Task;
+            mnuToolsExport.Enabled = diagramView1.CanSaveImage;
         }
 
         private void MnuToolsConvertToNote_Click(object sender, EventArgs e) => ConvertTo(DocumentMode.Note);
@@ -395,6 +408,40 @@ namespace MindMap
             _dirty = true;
             UpdateTitle();
         }
+
+        private void MnuToolsImport_Click(object sender, EventArgs e)
+        {
+            if (!ConfirmDiscardChanges()) return;
+
+            using (var dialog = new ImportCsv())
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                // 匯入的內容還沒存檔，關閉前要提醒。
+                LoadDocument(dialog.Tree, null);
+                _dirty = true;
+                UpdateTitle();
+            }
+        }
+
+        private void MnuToolsExportImage_Click(object sender, EventArgs e)
+        {
+            diagramView1.EndEdit(commit: true);
+            var image = diagramView1.CreateImage();
+            if (image == null) return;
+
+            using (var dialog = ExportPreview.ForImage(image, ExportFileName(".png"))) dialog.ShowDialog(this);
+        }
+
+        // 整棵樹（不管展開與否）的樹狀文字。
+        private void MnuToolsExportTree_Click(object sender, EventArgs e)
+        {
+            diagramView1.EndEdit(commit: true);
+
+            using (var dialog = ExportPreview.ForText(MenuTreeText.Format(DocumentTree()), ExportFileName(".txt"))) dialog.ShowDialog(this);
+        }
+
+        private string ExportFileName(string extension) => Path.ChangeExtension(DefaultSaveFileName(), extension);
 
         #endregion 功能表：Tools
     }

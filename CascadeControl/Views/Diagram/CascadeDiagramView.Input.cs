@@ -267,6 +267,7 @@ namespace CascadeControl.Views.Diagram
                     ResetDigitJump();
                     if (TryGetSiblingTarget(e.KeyCode, out var edge)) ApplyKeyboardGesture(edge, SelectionGesture.Plain);
                     break;
+
                 case Keys.Space: ResetDigitJump(); ToggleSelected(); break;
                 case Keys.Enter: ResetDigitJump(); if (!CanEdit || !BeginInsert(before: false)) ActivateSelected(); break;
                 default: return;

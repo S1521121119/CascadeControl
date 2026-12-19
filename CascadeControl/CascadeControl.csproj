@@ -140,6 +140,7 @@
     <Compile Include="Trees\MenuTreeRowWriter.cs" />
     <Compile Include="Trees\Csv\MenuTreeCsvFile.cs" />
     <Compile Include="Trees\Csv\MenuTreeCsvText.cs" />
+    <Compile Include="Trees\Text\MenuTreeText.cs" />
     <Compile Include="Graphs\MenuEdge.cs" />
     <Compile Include="Graphs\MenuGraph.cs" />
     <Compile Include="Graphs\MenuGraphNode.cs" />

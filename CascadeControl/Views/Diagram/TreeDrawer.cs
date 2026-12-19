@@ -106,6 +106,7 @@ namespace CascadeControl.Views.Diagram
 
         // 拖曳預覽時為外圍虛線插入區塊預留的間距參數（與 CascadeDiagramView.DragMove 對應）。
         private const float DROP_ZONE_SIBLING_HEIGHT_RATIO = 0.75f;
+
         private const float DROP_ZONE_GAP_RATIO = 0.1f;
         private const float DROP_ZONE_MAX_GAP = 2f;
         private const float DROP_ZONE_CLEARANCE = 8f;

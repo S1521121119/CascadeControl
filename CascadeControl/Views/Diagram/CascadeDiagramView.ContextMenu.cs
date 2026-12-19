@@ -14,6 +14,7 @@ namespace CascadeControl.Views.Diagram
 
         // 右鍵按在空白處（不在節點方塊或展開鈕上）時為 true；用鍵盤開啟或功能表關閉後為 false。
         private bool _contextMenuOnBlank;
+
         private MenuNode _lastSelectedNode;
 
         private const string DEFAULT_PATH_SEPARATOR = "/";
