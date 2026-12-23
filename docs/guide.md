@@ -620,6 +620,21 @@ standalone.SetTree(menu);
 
 移過去的節點有勾選時，目標與它的祖先跟著補勾。不能把節點移到第一層。
 
+**`CascadeTreeView`**（`CascadeControl.Views`，繼承自 `TreeView`，實作 `ICascadeView`）
+
+用 WinForms 原生的 `TreeView` 顯示選單樹，可以單獨使用，也可以共享 `State`：
+
+```csharp
+var treeView1 = new CascadeTreeView { Dock = DockStyle.Fill, ReadOnly = false };
+treeView1.SetTree(MenuTreeCsvFile.Load("menu.csv", out IList<string> warnings));
+```
+
+- 和 `TreeView` 同名的 `SelectedNode`、`PathSeparator`、`NodeMouseClick` 以 `ICascadeView` 為準：`SelectedNode` 是 `ICascadeNode` 而且唯讀，要改選取請用 `TrySelectNode`。其他 `TreeView` 功能照常使用。
+- `Nodes` 由 `State` 產生，不要直接增減；`TreeNode.Tag` 是對應的 `ICascadeNode`。編輯後沿用原本的 `TreeNode`，展開狀態、圖示與顏色都會保留。
+- 編輯快捷鍵與其他檢視相同，對象是選取的節點。沒有多選、群組，也沒有內建右鍵功能表；右鍵會先選取節點，可以自己設定 `ContextMenuStrip`。
+- `LabelEdit = true` 時，點已選取的節點文字等同 `BeginRename()`。
+- 原生的 `CheckBoxes` 和 `CheckSet` 沒有連動。
+
 **`CascadeState` / `CascadeCheckableState`**（`CascadeControl.State`，不相依 WinForms）
 
 多個檢視控制項共享的資料、選取與勾選狀態。`CascadeColumnsView` 預設建立 `CascadeCheckableState`，`CascadeDiagramView` 預設建立 `CascadeState`。
